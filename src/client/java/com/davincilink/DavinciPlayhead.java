@@ -18,6 +18,14 @@ public final class DavinciPlayhead
 
     private static int agreed = -1;
 
+    /**
+     * BBS plays because Resolve plays (a transport key pressed in BBS' Resolve tab). Resolve's
+     * scripting gives no timecode while it plays on the Edit page -- a documented limit -- so the
+     * BBS picture in the tab stood still until a pause (owner, 2026-10-15). BBS plays along; it
+     * sends no playhead meanwhile, which would jump Resolve's playback 20 times a second.
+     */
+    private static boolean followsResolve;
+
     private DavinciPlayhead()
     {}
 
@@ -30,6 +38,18 @@ public final class DavinciPlayhead
     static void tick(BridgeServer server, String filmId)
     {
         UIFilmPanel panel = DavinciFilmSync.editorPanel();
+        boolean shuttle = panel != null && DavinciShuttle.active(panel);
+        DavinciLuaPlayback.publish(shuttle);
+
+        if (shuttle)
+        {
+            agreed = panel.getCursor();
+
+            return;
+        }
+
+        followsResolve = false;
+        DavinciTabState.followsResolve = false;
 
         if (panel == null || panel.getCursor() == agreed)
         {
@@ -44,6 +64,24 @@ public final class DavinciPlayhead
         fields.addProperty("tick", agreed);
         fields.addProperty("playing", panel.isRunning());
         server.send(DavinciFilmSync.envelope(TYPE_PLAYHEAD, fields));
+    }
+
+    /** Resolve starts or stops playing (Space, L, K, J pressed in the tab): BBS plays along or stops. */
+    static void resolveTransport(UIFilmPanel panel, boolean play)
+    {
+        if (play)
+        {
+            followsResolve = true;
+            DavinciTabState.followsResolve = true;
+            DavinciShuttle.pauseActions(panel);
+        }
+        else
+        {
+            DavinciShuttle.stop(panel);
+            if (panel.isRunning() && followsResolve) panel.togglePlayback();
+            followsResolve = false;
+            DavinciTabState.followsResolve = false;
+        }
     }
 
     /** Resolve -> BBS: move the cursor, unless the film is playing or another film is open. */

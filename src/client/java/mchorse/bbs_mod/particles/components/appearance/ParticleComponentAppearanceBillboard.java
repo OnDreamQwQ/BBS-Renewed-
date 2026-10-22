@@ -646,7 +646,7 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         else
         {
             Vector3d pos = particle.getGlobalPosition(emitter);
-            BlockPos blockPos = new BlockPos((int) pos.x, (int) pos.y, (int) pos.z);
+            BlockPos blockPos = BlockPos.containing(pos.x, pos.y, pos.z);
             /* 26.2: LevelRenderer.getLightColor ist umgezogen und heisst jetzt
              * LightCoordsUtil.getLightCoords -- dieselbe Rechnung (Eigenleuchten des Blocks
              * beruecksichtigt), nur nicht mehr am Weltzeichner. Level erfuellt

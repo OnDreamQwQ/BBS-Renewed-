@@ -1,6 +1,6 @@
 #version 450
 
-#include <minecraft:dynamictransforms.glsl>
+#include "minecraft:dynamictransforms.glsl"
 
 uniform sampler2D Sampler0;
 

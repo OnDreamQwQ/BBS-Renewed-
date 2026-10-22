@@ -34,12 +34,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
-//? if >=1.21.6 {
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
-//?} else {
-/*import net.minecraft.nbt.CompoundTag;
-*///?}
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import mchorse.bbs_mod.utils.CommandSourceUtils;
@@ -243,11 +239,7 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
             {
                 this.onHit(hitResult);
 
-                //? if >=26.3 {
                 this.syncVelocity = true;
-                //?} else {
-                /*this.hurtMarked = true;
-                *///?}
             }
 
             v = this.getDeltaMovement();
@@ -456,7 +448,6 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
     }
 
     @Override
-    //? if >=1.21.6 {
     public void readAdditionalSaveData(ValueInput nbt)
     {
         super.readAdditionalSaveData(nbt);
@@ -465,16 +456,6 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
 
     @Override
     public void addAdditionalSaveData(ValueOutput nbt)
-    //?} else {
-    /*public void readAdditionalSaveData(CompoundTag nbt)
-    {
-        super.readAdditionalSaveData(nbt);
-        this.despawn = nbt.getBoolean("despawn");
-    }
-
-    @Override
-    public void addAdditionalSaveData(CompoundTag nbt)
-    *///?}
     {
         super.addAdditionalSaveData(nbt);
         nbt.putBoolean("despawn", true);

@@ -41,17 +41,8 @@ public class GunSpecialRenderer implements SpecialModelRenderer<GunItemRenderer.
     }
 
     @Override
-    //? if >=26.1 {
     public void submit(GunItemRenderer.Item item, PoseStack matrices, SubmitNodeCollector sammler, int light, int overlay, boolean glitzern, int farbe)
-    //?} else if >=1.21.5 {
-    /*public void submit(GunItemRenderer.Item item, ItemDisplayContext kontext, PoseStack matrices, SubmitNodeCollector sammler, int light, int overlay, boolean glitzern, int farbe)
-    *///?} else {
-    /*public void render(GunItemRenderer.Item item, ItemDisplayContext kontext, PoseStack matrices, net.minecraft.client.renderer.MultiBufferSource puffer, int light, int overlay, boolean glitzern)
-    *///?}
     {
-        //? if <1.21.5 {
-        /*SubmitNodeCollector sammler = new mchorse.bbs_mod.compat.gpu.SofortSammler(puffer);
-        *///?}
         if (item == null)
         {
             return;
@@ -66,7 +57,6 @@ public class GunSpecialRenderer implements SpecialModelRenderer<GunItemRenderer.
      * als ein Block, also ist der gemeldete Umriss eher zu gross als zu klein — das ist die
      * unschaedlichere Richtung (nichts wird faelschlich weggeschnitten).
      */
-    //? if >=1.21.5 {
     @Override
     public void getExtents(Consumer<Vector3fc> verbraucher)
     {
@@ -81,7 +71,6 @@ public class GunSpecialRenderer implements SpecialModelRenderer<GunItemRenderer.
             }
         }
     }
-    //?}
 
     /** @param anzeige die Ansicht, fuer die dieser Eintrag gilt; Feld {@code context} in der JSON. */
     public record Unbaked(ItemDisplayContext anzeige) implements SpecialModelRenderer.Unbaked<GunItemRenderer.Item>

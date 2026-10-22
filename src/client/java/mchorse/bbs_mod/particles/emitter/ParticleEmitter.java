@@ -594,7 +594,6 @@ public class ParticleEmitter
             /* 26.2: Tesselator ist entfallen -- sein geteilter Eckenspeicher war ein
              * globaler Zwischenspeicher. Jetzt gehoert der Speicher dem Aufruf. */
             RenderPipeline selected = program.get();
-            //? if >=26.3 {
             VertexFormat actual = selected.getVertexFormatBinding(0);
             if (selected.getVertexFormatBindings().stream().filter(java.util.Objects::nonNull).count() != 1
                 || actual == null || (!format.equals(actual) && (format != DefaultVertexFormat.ENTITY
@@ -602,10 +601,6 @@ public class ParticleEmitter
                     || !actual.getElements().subList(0, format.getElements().size()).equals(format.getElements()))))
                 throw new IllegalArgumentException("Particle pipeline does not carry the requested vertex format or its entity extension");
             format = actual;
-            //?} else {
-            /*if (!format.equals(selected.getVertexFormatBinding(0)))
-                throw new IllegalArgumentException("Particle pipeline does not carry the requested vertex format");
-            *///?}
             try (ByteBufferBuilder eckenSpeicher = new ByteBufferBuilder(4096))
             {
                 BufferBuilder builder = SofortZeichner.beginnen(eckenSpeicher, PrimitiveTopology.TRIANGLES, format);

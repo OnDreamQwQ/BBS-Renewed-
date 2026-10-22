@@ -75,6 +75,19 @@ public class UIClipPreviewLayer extends UIElement
     @Override
     public void render(mchorse.bbs_mod.ui.framework.UIContext context)
     {
+        /* Over BBS' DaVinci Resolve tab the clip previews showed as empty black frames (owner,
+         * 2026-10-15): hidden while the tab is on screen, which has the picture itself. */
+        boolean overResolve = com.davincilink.DavinciTabState.shownNow();
+
+        /* Disabled takes no clicks and keys (they are Resolve's); set here, as a body change, so it
+         * swaps into a running game. */
+        this.setEnabled(!overResolve);
+
+        if (overResolve)
+        {
+            return;
+        }
+
         if (!loggedFirstRender)
         {
             loggedFirstRender = true;

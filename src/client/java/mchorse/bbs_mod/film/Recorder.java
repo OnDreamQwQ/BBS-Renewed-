@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.logging.LogUtils;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
@@ -39,6 +40,7 @@ import net.minecraft.world.phys.AABB;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector4f;
+import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,6 +71,11 @@ public class Recorder extends WorldFilmController
 
     public int countdown;
     public final int initialTick;
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final int MARK_TIMEOUT = 20;
+    private Vector3d mark;
+    private int markWait;
     /** Erst ab diesem Tick wird aufgezeichnet; davor laeuft der Film nur (Vorlauf der Regiehilfe). */
     public int aufnahmeAb;
 
@@ -175,17 +182,33 @@ public class Recorder extends WorldFilmController
         this.initialTick = tick;
     }
 
+    /** Hold the first tick until the teleport onto the mark has landed, once; where the player goes after that is theirs (BBS FS 433c5c82e, 86bd302e5) */
+    public void awaitMark(Vector3d mark)
+    {
+        this.mark = mark;
+    }
+
     public boolean hasNotStarted()
     {
-        return this.countdown > 0;
+        return this.countdown > 0 || this.mark != null;
     }
 
     public void update()
     {
-        if (this.hasNotStarted())
+        /* Watched through the countdown too: waiting after it for a player who walked off the
+         * landed mark would hold this clock alone, and the server's action recorder (same
+         * countdown, nothing else) would stamp every action that much earlier */
+        if (this.mark != null && this.distanceToMark() <= 1D) this.mark = null;
+
+        if (this.countdown > 0)
         {
             this.countdown -= 1;
 
+            return;
+        }
+
+        if (this.mark != null && !this.giveUpOnMark())
+        {
             return;
         }
 
@@ -210,11 +233,34 @@ public class Recorder extends WorldFilmController
             Morph morph = Morph.getMorph(player);
 
             this.keyframes.record(this.tick, morph.entity, null);
+            mchorse.bbs_mod.film.replays.ReplayZustaende.recordExperienceDisplayAge(
+                this.keyframes, this.tick, player.tickCount - player.experienceDisplayStartTick);
             this.recordFormTrack(morph == null ? null : morph.getForm());
             this.recordMobs();
         }
 
         super.update();
+    }
+
+    /** The teleport never landed: given up after MARK_TIMEOUT, since a mark inside a wall is never reached and a take that never starts is worse than one slightly off */
+    private boolean giveUpOnMark()
+    {
+        if (++this.markWait < MARK_TIMEOUT)
+        {
+            return false;
+        }
+
+        LOGGER.warn("[BBS film] Recording is starting {} blocks off the replay's mark - the teleport never landed.", String.format("%.2f", this.distanceToMark()));
+        this.mark = null;
+
+        return true;
+    }
+
+    private double distanceToMark()
+    {
+        LocalPlayer player = Minecraft.getInstance().player;
+
+        return player == null ? Double.MAX_VALUE : this.mark.distance(player.getX(), player.getY(), player.getZ());
     }
 
     /**
@@ -341,6 +387,7 @@ public class Recorder extends WorldFilmController
     @Override
     public void shutdown()
     {
+        mchorse.bbs_mod.film.capture.PlayerActionRecording.stop(this);
         Vector3d pos = this.lastPosition;
 
         if (pos != null)

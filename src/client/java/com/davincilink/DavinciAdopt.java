@@ -18,6 +18,48 @@ public final class DavinciAdopt
     private DavinciAdopt()
     {}
 
+    /** A video from Resolve, copied as it is (the video form decodes any format ffmpeg reads);
+     * returns the path relative to the assets folder, as the video form keeps it. */
+    public static String adoptVideo(File source)
+    {
+        File folder = new File(BBSMod.getAssetsFolder(), DavinciVideos.MEDIA_FOLDER);
+        String name = source.getName();
+        int dot = name.lastIndexOf('.');
+
+        try
+        {
+            Files.createDirectories(folder.toPath());
+
+            return DavinciVideos.MEDIA_FOLDER + "/" + copyInto(folder, source, dot > 0 ? name.substring(0, dot) : name, dot > 0 ? name.substring(dot) : "");
+        }
+        catch (IOException e)
+        {
+            throw new IllegalStateException("could not copy " + source + " into BBS assets", e);
+        }
+    }
+
+    /* Never overwrite: two different files called "Audio 1.wav" would otherwise swap the first
+     * clip's media behind its back. The same content reuses its copy, other content gets the
+     * next free "-n" name. */
+    private static String copyInto(File folder, File source, String stem, String extension) throws IOException
+    {
+        for (int n = 1; ; n++)
+        {
+            File target = new File(folder, n == 1 ? stem + extension : stem + "-" + n + extension);
+
+            if (!target.exists())
+            {
+                Files.copy(source.toPath(), target.toPath());
+
+                return target.getName();
+            }
+            if (Files.mismatch(source.toPath(), target.toPath()) == -1L)
+            {
+                return target.getName();
+            }
+        }
+    }
+
     /** Copies a file from Resolve into BBS' assets once; the link stays valid without DaVinci. */
     public static Link adopt(File source)
     {
@@ -50,24 +92,7 @@ public final class DavinciAdopt
                 name = stem + extension;
             }
 
-            /* Never overwrite: two different sounds called "Audio 1.wav" would otherwise swap
-             * the first clip's sound behind its back. The same content reuses its copy, other
-             * content gets the next free "-n" name. */
-            for (int n = 1; ; n++)
-            {
-                File target = new File(folder, n == 1 ? name : stem + "-" + n + extension);
-
-                if (!target.exists())
-                {
-                    Files.copy(source.toPath(), target.toPath());
-
-                    return Link.assets(MEDIA_FOLDER + "/" + target.getName());
-                }
-                if (Files.mismatch(source.toPath(), target.toPath()) == -1L)
-                {
-                    return Link.assets(MEDIA_FOLDER + "/" + target.getName());
-                }
-            }
+            return Link.assets(MEDIA_FOLDER + "/" + copyInto(folder, source, stem, extension));
         }
         catch (IOException e)
         {

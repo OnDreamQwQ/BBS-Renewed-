@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.events.ModelBlockEntityUpdateCallback;
+import mchorse.bbs_mod.api.events.ModelBlockEntityUpdateCallback;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -19,14 +19,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-//? if >=1.21.6 {
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.util.ProblemReporter;
-//?} else {
-/*import net.minecraft.nbt.CompoundTag;
-*///?}
 
 public class ModelBlockEntity extends BlockEntity
 {
@@ -106,9 +102,16 @@ public class ModelBlockEntity extends BlockEntity
     {
         ModelBlockEntityUpdateCallback.EVENT.invoker().update(this);
 
+        this.properties.getEquipment().apply(this.entity);
         this.entity.update();
         this.entity.setWorld(world);
         this.properties.update(this.entity);
+    }
+
+    /** The block's physical shape, from the body settings against the current form and transform */
+    public net.minecraft.world.phys.shapes.VoxelShape getShape()
+    {
+        return this.properties.getBody().buildShape(this.properties.getForm(), this.properties.getTransform());
     }
 
     @Nullable
@@ -125,19 +128,14 @@ public class ModelBlockEntity extends BlockEntity
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registryLookup)
     {
-        //? if >=1.21.6 {
         TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registryLookup);
 
         this.saveWithId(output);
 
         return output.buildResult();
-        //?} else {
-        /*return this.saveWithId(registryLookup);
-        *///?}
     }
 
     @Override
-    //? if >=1.21.6 {
     protected void saveAdditional(ValueOutput output)
     {
         super.saveAdditional(output);
@@ -153,23 +151,6 @@ public class ModelBlockEntity extends BlockEntity
         super.loadAdditional(input);
 
         BaseType baseType = DataStorageUtils.readFromValueInput(input, "Properties");
-    //?} else {
-    /*protected void saveAdditional(CompoundTag output, HolderLookup.Provider registryLookup)
-    {
-        super.saveAdditional(output, registryLookup);
-
-        MapType data = this.properties.toData();
-
-        DataStorageUtils.writeToNbtCompound(output, "Properties", data);
-    }
-
-    @Override
-    public void loadAdditional(CompoundTag input, HolderLookup.Provider registryLookup)
-    {
-        super.loadAdditional(input, registryLookup);
-
-        BaseType baseType = DataStorageUtils.readFromNbtCompound(input, "Properties");
-    *///?}
 
         if (baseType instanceof MapType mapType)
         {
@@ -182,6 +163,13 @@ public class ModelBlockEntity extends BlockEntity
         this.properties.fromData(data);
 
         BlockPos pos = this.getBlockPos();
+
+        /* Light and sound live in the block STATE, where the engine reads them; the body is their source */
+        if (!world.isClientSide())
+        {
+            mchorse.bbs_mod.blocks.ModelBlock.mirrorBlockState(world, pos);
+        }
+
         BlockState blockState = world.getBlockState(pos);
 
         world.sendBlockUpdated(pos, blockState, blockState, Block.UPDATE_CLIENTS);

@@ -43,6 +43,8 @@ public class Replay extends ValueGroup
      */
     public final ValueString category = new ValueString("category", "");
     public final ValueString label = new ValueString("label", "");
+    /** Client-only source replacement for captured world blocks; server terrain stays intact. */
+    public final ValueString sourceBlocks = new ValueString("source_blocks", "");
     /** Farblabel (After-Effects-Muster): 0 = keins, sonst RGB. Toent Outliner-Zeile und Dope-Kopf. */
     public final ValueInt labelColor = new ValueInt("label_color", 0);
     public final ValueString nameTag = new ValueString("name_tag", "");
@@ -71,6 +73,19 @@ public class Replay extends ValueGroup
     public final ValueBoolean axesPreview = new ValueBoolean("axes_preview", false);
     public final ValueString axesPreviewBone = new ValueString("axes_preview_bone", "");
 
+    @Override
+    public void fromData(mchorse.bbs_mod.data.types.BaseType data)
+    {
+        /* BBS FS 2.6+ films address body parts by stable id; read them as index paths. */
+        if (data != null && data.isMap())
+        {
+            data = data.copy();
+            FsSpurListe.koerperteilPfade(data.asMap());
+        }
+
+        super.fromData(data);
+    }
+
     public Replay(String id)
     {
         super(id);
@@ -79,12 +94,15 @@ public class Replay extends ValueGroup
         this.add(this.keyframes);
         this.add(this.properties);
         this.add(this.actions);
+        this.add(new mchorse.bbs_mod.settings.values.numeric.ValueBoolean("recorded_hud", false));
 
         this.add(this.enabled);
 
         this.add(this.nurVorschau);
         this.add(this.category);
         this.add(this.label);
+        this.sourceBlocks.invisible();
+        this.add(this.sourceBlocks);
         this.add(this.labelColor);
         this.add(this.nameTag);
         this.add(this.vanillaMobPlayback);
@@ -166,13 +184,20 @@ public class Replay extends ValueGroup
 
         for (Clip clip : clips)
         {
-            ((ActionClip) clip).apply(actor, fakePlayer, film, this, tick);
+            /* An addon's clip played where the addon isn't installed comes back as a stand-in
+             * (UnknownClip) that keeps its data but has nothing to do - casting it took the whole
+             * server tick down. */
+            if (clip instanceof ActionClip actionClip)
+            {
+                actionClip.apply(actor, fakePlayer, film, this, tick);
+            }
         }
     }
 
     public void applyClientActions(int tick, IEntity entity, Film film)
     {
         tick = this.getTick(tick);
+        mchorse.bbs_mod.actions.types.PlayerActionState.bind(this, tick, entity);
 
         List<Clip> clips = this.actions.getClips(tick);
 

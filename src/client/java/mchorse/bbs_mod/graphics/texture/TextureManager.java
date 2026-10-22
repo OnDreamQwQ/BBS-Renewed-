@@ -16,13 +16,23 @@ import org.lwjgl.opengl.GL11;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 public class TextureManager implements IWatchDogListener
 {
     public final Map<Link, Texture> textures = new HashMap<>();
     public final Map<Link, AnimatedTexture> animatedTextures = new HashMap<>();
     public AssetProvider provider;
+
+    /**
+     * Links whose asset couldn't be read. The error texture stands in for them but is never stored as
+     * their value: it is ONE shared texture, while everything in {@link #textures} is owned there and
+     * deleted with its link. Stored among them, deleting one missing link (Iris closing a PBR wrapper,
+     * the watchdog, a reload) killed the stand-in for every other missing texture (BBS FS dec486b16).
+     */
+    private final Set<Link> failed = new HashSet<>();
 
     private Texture error;
     private TextureExtruder extruder = new TextureExtruder();
@@ -43,6 +53,12 @@ public class TextureManager implements IWatchDogListener
 
     public Texture getError()
     {
+        if (this.error != null && !this.error.isValid())
+        {
+            /* Somebody deleted the stand-in: rebuild it instead of handing out a dead GL id */
+            this.error = null;
+        }
+
         if (this.error == null && !mchorse.bbs_mod.graphics.FramebufferUtils.inPass())
         {
             try
@@ -152,6 +168,8 @@ public class TextureManager implements IWatchDogListener
 
     public void delete(Link link)
     {
+        this.failed.remove(link);
+
         Texture texture = this.textures.remove(link);
 
         if (texture != null)
@@ -176,12 +194,13 @@ public class TextureManager implements IWatchDogListener
     {
         Texture texture = this.textures.get(link);
 
-        if (texture == null || texture == this.getError())
+        if (texture == null)
         {
             texture = new Texture();
             texture.setFilter(filter);
 
             this.textures.put(link, texture);
+            this.failed.remove(link);
         }
 
         return texture;
@@ -240,6 +259,12 @@ public class TextureManager implements IWatchDogListener
 
         if (texture == null)
         {
+            if (this.failed.contains(link))
+            {
+                /* Asked before and the asset wasn't there: don't re-read the file every frame */
+                return this.getError();
+            }
+
             try
             {
                 Pixels pixels = this.getPixels(link);
@@ -272,7 +297,7 @@ public class TextureManager implements IWatchDogListener
                 }
                 else
                 {
-                    this.textures.put(link, this.getError());
+                    this.failed.add(link);
 
                     return this.getError();
                 }
@@ -284,9 +309,9 @@ public class TextureManager implements IWatchDogListener
                     e.printStackTrace();
                 }
 
-                texture = this.getError();
+                this.failed.add(link);
 
-                this.textures.put(link, texture);
+                return this.getError();
             }
         }
 
@@ -299,7 +324,7 @@ public class TextureManager implements IWatchDogListener
         {
             Texture texture = this.animatedTextures.get(link).getTexture(this.tick);
 
-            return texture == null ? this.error : texture;
+            return texture == null ? this.getError() : texture;
         }
 
         return this.textures.get(link);
@@ -319,6 +344,7 @@ public class TextureManager implements IWatchDogListener
 
         this.textures.clear();
         this.animatedTextures.clear();
+        this.failed.clear();
         this.extruder.deleteAll();
         if (this.error != null)
         {
@@ -367,6 +393,8 @@ public class TextureManager implements IWatchDogListener
         {
             link = new Link(link.source, StringUtils.removeExtension(link.path));
         }
+
+        this.failed.remove(link);
 
         Texture texture = this.textures.remove(link);
 

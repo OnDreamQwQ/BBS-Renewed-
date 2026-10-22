@@ -86,7 +86,7 @@ public class BOBJModelVAO implements IModelVAO
     private float[] tmpTangents;
     private final LinkedHashMap<Long, SkinPose> skinCache = new LinkedHashMap<>(8, 0.75F, true);
     private SkinPose aktiveSkinPose;
-    private mchorse.bbs_mod.bobj.BOBJHaut.Palette hautPalette;
+    private BOBJLinearHaut hautPalette;
     private BOBJGpuSkin gpuSkin;
     private boolean gpuMode;
     private boolean gpuSupportChecked;
@@ -112,7 +112,7 @@ public class BOBJModelVAO implements IModelVAO
          * property is an explicit compatibility fallback, read only at model load. */
         this.indexed = !(this instanceof BOBJModelSimpleVAO)
             && !Boolean.getBoolean("bbs.bobj.legacyTriangles");
-        BOBJIndexedData packed = this.indexed ? BOBJIndexedData.pack(data) : null;
+        BOBJIndexedData packed = this.indexed ? BOBJPackSpeicher.pack(data) : null;
         this.renderData = packed == null ? data : packed.vertices;
         this.indices = packed == null ? null : packed.indices;
         this.indexCount = data.posData.length / 3;
@@ -341,18 +341,6 @@ public class BOBJModelVAO implements IModelVAO
     public void updateMesh(StencilMap stencilMap, mchorse.bbs_mod.obj.shapes.ShapeKeys keys,
         boolean gpuAllowed)
     {
-        /* ⛔ Getriebene Shape Keys ERST hier, nach setupMatrices: der Treiber liest Regler
-         * und Knochenlagen, und die stehen vorher noch auf dem letzten Bild. In eine KOPIE,
-         * damit die Werte des Animators an der Form unangetastet bleiben — das Rig
-         * ergaenzt, es uebernimmt nicht. */
-        if (this.armature != null
-            && this.armature.zwang instanceof mchorse.bbs_mod.cubic.ik.RigMechanik mechanik
-            && mechanik.treibtShapeKeys())
-        {
-            keys = keys == null ? new mchorse.bbs_mod.obj.shapes.ShapeKeys() : keys.copy();
-            mechanik.shapeKeys(this.armature, keys);
-        }
-
         this.shapeKeys = keys;
 
         this.updateMesh(stencilMap, this.armature.matrices, gpuAllowed);
@@ -375,7 +363,7 @@ public class BOBJModelVAO implements IModelVAO
      */
     private float[] ausgangslagen()
     {
-        java.util.Map<String, float[]> bahnen = this.renderData.shapeData;
+        java.util.Map<String, mchorse.bbs_mod.bobj.ShapeDelta> bahnen = this.renderData.shapeData;
 
         if (bahnen.isEmpty() || this.shapeKeys == null || this.shapeKeys.shapeKeys.isEmpty())
         {
@@ -387,7 +375,7 @@ public class BOBJModelVAO implements IModelVAO
 
         for (java.util.Map.Entry<String, Float> e : this.shapeKeys.shapeKeys.entrySet())
         {
-            float[] ziel = bahnen.get(e.getKey());
+            mchorse.bbs_mod.bobj.ShapeDelta ziel = bahnen.get(e.getKey());
             float wert = e.getValue() == null ? 0F : e.getValue();
 
             if (ziel == null || wert == 0F)
@@ -407,10 +395,10 @@ public class BOBJModelVAO implements IModelVAO
             }
 
             /* Wie der Cubic-Renderer: base + wert * (ziel - base), aufaddiert ueber alle
-             * Keys, damit sich zwei Keys ueberlagern statt einander zu ersetzen. */
-            for (int i = 0; i < basis.length; i++)
+             * Keys, damit sich zwei Keys ueberlagern statt einander zu ersetzen -- nur ueber die bewegten Werte. */
+            for (int j = 0; j < ziel.index().length; j++)
             {
-                this.verzogen[i] += wert * (ziel[i] - basis[i]);
+                this.verzogen[ziel.index()[j]] += wert * ziel.differenz()[j];
             }
         }
 
@@ -436,20 +424,6 @@ public class BOBJModelVAO implements IModelVAO
         return this.verzug.anwenden(this.shapeKeys.shapeKeys);
     }
 
-    /** B-Bone-Segmentwahl je Vertex-Gewicht, einmal aus der Ruhelage (siehe {@code BOBJHaut}). */
-    private mchorse.bbs_mod.bobj.BOBJHaut.Segmente segmente;
-
-    private mchorse.bbs_mod.bobj.BOBJHaut.Segmente segmente()
-    {
-        if (this.segmente == null)
-        {
-            this.segmente = new mchorse.bbs_mod.bobj.BOBJHaut.Segmente();
-        }
-
-        this.segmente.sichern(this.count);
-
-        return this.segmente;
-    }
 
     public void updateMesh(StencilMap stencilMap, Matrix4f[] matrices)
     {
@@ -468,9 +442,8 @@ public class BOBJModelVAO implements IModelVAO
         {
             if (this.hautPalette == null)
             {
-                this.hautPalette = mchorse.bbs_mod.bobj.BOBJHaut.Palette.erstellen(
-                    this.armature, this.renderData.posData, this.renderData.weightData,
-                    this.renderData.boneIndexData, this.count, this.segmente());
+                this.hautPalette = BOBJLinearHaut.erstellen(this.armature, this.renderData.posData, this.renderData.weightData,
+                    this.renderData.boneIndexData, this.count);
             }
 
             this.gpuSupported = BOBJGpuSkin.supported(this.hautPalette);
@@ -513,13 +486,11 @@ public class BOBJModelVAO implements IModelVAO
             {
                 float[] oldNormals = this.renderData.normData;
                 pose = this.neueSkinPose(gpu);
-                mchorse.bbs_mod.bobj.BOBJHaut.Segmente segmente = this.segmente();
 
                 if (this.hautPalette == null)
                 {
-                    this.hautPalette = mchorse.bbs_mod.bobj.BOBJHaut.Palette.erstellen(
-                        this.armature, this.renderData.posData, this.renderData.weightData,
-                        this.renderData.boneIndexData, this.count, segmente);
+                    this.hautPalette = BOBJLinearHaut.erstellen(this.armature, this.renderData.posData, this.renderData.weightData,
+                        this.renderData.boneIndexData, this.count);
                 }
 
                 if (gpu)
@@ -656,7 +627,7 @@ public class BOBJModelVAO implements IModelVAO
         this.lichtGueltig = true;
     }
 
-    /** Gleiche Tie-Break-Regel wie BOBJHaut.vertex, aber einmalig statt pro Bild. */
+    /** Dominanter Knochen je Ecke, aber einmalig statt pro Bild. */
     private int dominanterKnochen(int vertex)
     {
         float maxWeight = -1F;

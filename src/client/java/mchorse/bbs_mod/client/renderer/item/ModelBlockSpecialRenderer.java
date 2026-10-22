@@ -64,17 +64,8 @@ public class ModelBlockSpecialRenderer implements SpecialModelRenderer<ModelBloc
     }
 
     @Override
-    //? if >=26.1 {
     public void submit(ModelBlockItemRenderer.Item item, PoseStack matrices, SubmitNodeCollector sammler, int light, int overlay, boolean glitzern, int farbe)
-    //?} else if >=1.21.5 {
-    /*public void submit(ModelBlockItemRenderer.Item item, ItemDisplayContext kontext, PoseStack matrices, SubmitNodeCollector sammler, int light, int overlay, boolean glitzern, int farbe)
-    *///?} else {
-    /*public void render(ModelBlockItemRenderer.Item item, ItemDisplayContext kontext, PoseStack matrices, net.minecraft.client.renderer.MultiBufferSource puffer, int light, int overlay, boolean glitzern)
-    *///?}
     {
-        //? if <1.21.5 {
-        /*SubmitNodeCollector sammler = new mchorse.bbs_mod.compat.gpu.SofortSammler(puffer);
-        *///?}
         if (item == null)
         {
             return;
@@ -98,7 +89,6 @@ public class ModelBlockSpecialRenderer implements SpecialModelRenderer<ModelBloc
      * gebackenem Zeichner, {@code Suppliers.memoize}). Eine Form, die groesser als ein
      * Block ist, ragt also ueber den gemeldeten Umriss hinaus.
      */
-    //? if >=1.21.5 {
     @Override
     public void getExtents(Consumer<Vector3fc> verbraucher)
     {
@@ -113,7 +103,6 @@ public class ModelBlockSpecialRenderer implements SpecialModelRenderer<ModelBloc
             }
         }
     }
-    //?}
 
     /**
      * Die noch nicht gebackene Fassung — das, was in der Modell-Beschreibung steht.

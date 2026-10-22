@@ -42,10 +42,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-//? if >=1.21.6 {
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
-//?}
 
 public class DataStorageUtils
 {
@@ -225,59 +223,31 @@ public class DataStorageUtils
     {
         if (element instanceof ByteTag nbtByte)
         {
-            //? if >=1.21.5 {
             return new ByteType(nbtByte.value());
-            //?} else {
-            /*return new ByteType(nbtByte.getAsByte());
-            *///?}
         }
         else if (element instanceof DoubleTag nbtDouble)
         {
-            //? if >=1.21.5 {
             return new DoubleType(nbtDouble.value());
-            //?} else {
-            /*return new DoubleType(nbtDouble.getAsDouble());
-            *///?}
         }
         else if (element instanceof FloatTag nbtFloat)
         {
-            //? if >=1.21.5 {
             return new FloatType(nbtFloat.value());
-            //?} else {
-            /*return new FloatType(nbtFloat.getAsFloat());
-            *///?}
         }
         else if (element instanceof IntTag nbtInt)
         {
-            //? if >=1.21.5 {
             return new IntType(nbtInt.value());
-            //?} else {
-            /*return new IntType(nbtInt.getAsInt());
-            *///?}
         }
         else if (element instanceof LongTag nbtLong)
         {
-            //? if >=1.21.5 {
             return new LongType(nbtLong.value());
-            //?} else {
-            /*return new LongType(nbtLong.getAsLong());
-            *///?}
         }
         else if (element instanceof ShortTag nbtShort)
         {
-            //? if >=1.21.5 {
             return new ShortType(nbtShort.value());
-            //?} else {
-            /*return new ShortType(nbtShort.getAsShort());
-            *///?}
         }
         else if (element instanceof StringTag nbtString)
         {
-            //? if >=1.21.5 {
             return new StringType(nbtString.value());
-            //?} else {
-            /*return new StringType(nbtString.getAsString());
-            *///?}
         }
         else if (element instanceof ByteArrayTag nbtByteArray)
         {
@@ -311,11 +281,7 @@ public class DataStorageUtils
         {
             MapType map = new MapType();
 
-            //? if >=1.21.5 {
             for (String key : nbtCompound.keySet())
-            //?} else {
-            /*for (String key : nbtCompound.getAllKeys())
-            *///?}
             {
                 BaseType converted = fromNbt(nbtCompound.get(key));
 
@@ -360,7 +326,6 @@ public class DataStorageUtils
      * einen Codec ab, und einen generischen Tag-Codec gibt es nicht. Ein ListTag oder
      * skalar wuerde hier still verschwinden -- darum wirft es laut statt zu schweigen.
      */
-    //? if >=1.21.6 {
     public static void writeToValueOutput(ValueOutput output, String key, BaseType data)
     {
         Tag tag = DataStorageUtils.toNbt(data);
@@ -377,7 +342,6 @@ public class DataStorageUtils
     {
         return input.read(key, CompoundTag.CODEC).map(DataStorageUtils::fromNbt).orElse(null);
     }
-    //?}
 
     /* Vector2i */
 

@@ -17,23 +17,12 @@ layout(std430, binding = 0) readonly buffer Positions { float positions[]; };
 layout(std430, binding = 1) readonly buffer Normals { float normals[]; };
 layout(std430, binding = 2) readonly buffer UVs { float uvs[]; };
 layout(std430, binding = 3) readonly buffer Indices { uint indices[]; };
-layout(std430, binding = 4) buffer Vertices { uint vertices[]; };
+layout(std430, binding = 4) writeonly buffer Vertices { uint vertices[]; };
 uniform ivec4 layout0; // stride, position, normal, UV
 uniform ivec4 layout1; // color, overlay, light, entity IDs
 uniform ivec4 layout2; // mid-UV, tangent, count, indexed
 uniform ivec4 context0; // light, overlay, entity, block entity
 uniform int itemId;
-// 0: stride and offsets in words, direct writes. 1: in bytes (Iris formats with 2-byte
-// attributes, e.g. iris_Entity as short3 before 26.1); the buffer is zeroed beforehand and
-// every word is OR-ed in, because one word can span two vertices.
-uniform int byteMode;
-void put(uint base, int offset, uint word, uint value) {
-    if (byteMode == 0) { vertices[base + uint(offset) + word] = value; return; }
-    uint address = base + uint(offset) + word * 4u;
-    uint shift = (address & 3u) * 8u;
-    atomicOr(vertices[address >> 2u], value << shift);
-    if (shift != 0u) atomicOr(vertices[(address >> 2u) + 1u], value >> (32u - shift));
-}
 
 uint source(uint corner) { return layout2.w == 0 ? corner : indices[corner]; }
 vec3 position(uint corner) {
@@ -74,7 +63,7 @@ void main() {
     uint corner = gl_GlobalInvocationID.x;
     if (corner >= uint(layout2.z)) return;
     uint base = corner * uint(layout0.x);
-    if (byteMode == 0) for (uint i = 0u; i < uint(layout0.x); i++) vertices[base + i] = 0u;
+    for (uint i = 0u; i < uint(layout0.x); i++) vertices[base + i] = 0u;
     vec3 p = position(corner);
     vec2 tex = uv(corner);
     uint n = source(corner) * 3u;
@@ -82,18 +71,18 @@ void main() {
     vec3 decoded = vec3(int(normal << 24u) >> 24, int(normal << 16u) >> 24, int(normal << 8u) >> 24) * (1.0 / 127.0);
     uint first = corner - corner % 3u;
     precise vec2 mid = (uv(first) + uv(first + 1u) + uv(first + 2u)) / 3.0;
-    put(base, layout0.y, 0u, floatBitsToUint(p.x));
-    put(base, layout0.y, 1u, floatBitsToUint(p.y));
-    put(base, layout0.y, 2u, floatBitsToUint(p.z));
-    put(base, layout0.z, 0u, normal);
-    put(base, layout0.w, 0u, floatBitsToUint(tex.x));
-    put(base, layout0.w, 1u, floatBitsToUint(tex.y));
-    put(base, layout1.x, 0u, 0xffffffffu);
-    put(base, layout1.y, 0u, uint(context0.y));
-    put(base, layout1.z, 0u, uint(context0.x));
-    put(base, layout1.w, 0u, (uint(context0.z) & 65535u) | (uint(context0.w) << 16u));
-    put(base, layout1.w, 1u, uint(itemId) & 65535u);
-    put(base, layout2.x, 0u, floatBitsToUint(mid.x));
-    put(base, layout2.x, 1u, floatBitsToUint(mid.y));
-    put(base, layout2.y, 0u, smoothTangent(decoded, first));
+    vertices[base + uint(layout0.y)] = floatBitsToUint(p.x);
+    vertices[base + uint(layout0.y) + 1u] = floatBitsToUint(p.y);
+    vertices[base + uint(layout0.y) + 2u] = floatBitsToUint(p.z);
+    vertices[base + uint(layout0.z)] = normal;
+    vertices[base + uint(layout0.w)] = floatBitsToUint(tex.x);
+    vertices[base + uint(layout0.w) + 1u] = floatBitsToUint(tex.y);
+    vertices[base + uint(layout1.x)] = 0xffffffffu;
+    vertices[base + uint(layout1.y)] = uint(context0.y);
+    vertices[base + uint(layout1.z)] = uint(context0.x);
+    vertices[base + uint(layout1.w)] = (uint(context0.z) & 65535u) | (uint(context0.w) << 16u);
+    vertices[base + uint(layout1.w) + 1u] = uint(itemId) & 65535u;
+    vertices[base + uint(layout2.x)] = floatBitsToUint(mid.x);
+    vertices[base + uint(layout2.x) + 1u] = floatBitsToUint(mid.y);
+    vertices[base + uint(layout2.y)] = smoothTangent(decoded, first);
 }

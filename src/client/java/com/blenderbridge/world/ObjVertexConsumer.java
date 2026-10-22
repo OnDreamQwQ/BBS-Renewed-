@@ -216,9 +216,7 @@ final class ObjVertexConsumer implements VertexConsumer
         return this;
     }
 
-    //? if >=26.3 {
     @Override
-    //?}
     public VertexConsumer setUv3(float u, float v)
     {
         /* OBJ exports the base material UVs captured in setUv; UV3 is the separate

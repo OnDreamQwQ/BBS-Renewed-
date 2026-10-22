@@ -21,12 +21,8 @@ import net.minecraft.world.phys.AABB;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-//? if >=1.21.6 {
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
-//?} else {
-/*import net.minecraft.nbt.CompoundTag;
-*///?}
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import mchorse.bbs_mod.utils.IPermissionSource;
@@ -97,13 +93,6 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider, IP
         return distance < (d * 256D) * (d * 256D);
     }
 
-    //? if <1.21.5 {
-    /*@Override
-    public Iterable<ItemStack> getArmorSlots()
-    {
-        return List.of(this.getItemBySlot(EquipmentSlot.FEET), this.getItemBySlot(EquipmentSlot.LEGS), this.getItemBySlot(EquipmentSlot.CHEST), this.getItemBySlot(EquipmentSlot.HEAD));
-    }
-    *///?}
     @Override
     public ItemStack getItemBySlot(EquipmentSlot slot)
     {
@@ -150,11 +139,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider, IP
 
                 if (!entity.isRemoved() && !itemEntity.hasPickUpDelay())
                 {
-                    //? if >=1.21.9 {
                     ((ServerLevel) this.level()).getChunkSource().sendToTrackingPlayers(entity, new ClientboundTakeItemEntityPacket(entity.getId(), this.getId(), i));
-                    //?} else {
-                    /*((ServerLevel) this.level()).getChunkSource().broadcast(entity, new ClientboundTakeItemEntityPacket(entity.getId(), this.getId(), i));
-                    *///?}
                     entity.discard();
                 }
             }
@@ -181,7 +166,6 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider, IP
     }
 
     @Override
-    //? if >=1.21.6 {
     public void readAdditionalSaveData(ValueInput nbt)
     {
         super.readAdditionalSaveData(nbt);
@@ -191,17 +175,6 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider, IP
 
     @Override
     public void addAdditionalSaveData(ValueOutput nbt)
-    //?} else {
-    /*public void readAdditionalSaveData(CompoundTag nbt)
-    {
-        super.readAdditionalSaveData(nbt);
-
-        this.despawn = nbt.getBoolean("despawn");
-    }
-
-    @Override
-    public void addAdditionalSaveData(CompoundTag nbt)
-    *///?}
     {
         super.addAdditionalSaveData(nbt);
 

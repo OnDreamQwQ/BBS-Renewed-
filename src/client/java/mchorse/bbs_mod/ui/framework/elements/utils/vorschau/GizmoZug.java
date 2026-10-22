@@ -51,9 +51,9 @@ public final class GizmoZug
         int y1 = Math.round(flaeche.ey() * rest);
         ScreenRectangle rechteck = new ScreenRectangle(x0, y0, x1 - x0, y1 - y0);
 
-        kontext.batcher.bildImBild(new GizmoZustand(
+        kontext.batcher.bildImBild(new GizmoBildZustand(
             new Matrix4f(projektion), new Matrix4f(ansicht), viewportSkalierung,
-            x0, y0, x1, y1, rechteck, rechteck));
+            x0, y0, x1, y1, rechteck, rechteck, mchorse.bbs_mod.ui.utils.GizmoGimbal.sichern()));
     }
 
     /**

@@ -70,7 +70,6 @@ public final class ModelVAOPipeline
 
     private static VertexFormat eigenesModellformat()
     {
-        //? if >=26.1 {
         /* BBS packs the original entity fields, independent of shader-engine identity hooks. */
         VertexFormat.Builder builder = VertexFormat.builder(DefaultVertexFormat.ENTITY.getStepRate());
         java.util.List<com.mojang.renderpearl.api.vertex.VertexFormatElement> elements = DefaultVertexFormat.ENTITY.getElements();
@@ -84,11 +83,6 @@ public final class ModelVAOPipeline
         if (format == DefaultVertexFormat.ENTITY || !format.equals(DefaultVertexFormat.ENTITY))
             throw new IllegalStateException("BBS model format does not preserve the actual entity layout");
         return format;
-        //?} else {
-        /*/^* Vor 26.1 hat VertexFormat keine Attributnamen/-versaetze zum Nachbauen; das verschraenkte
-         * Modellformat ist dort Mojangs Entity-Format selbst (dieselben Felder, dieselbe Folge). *^/
-        return DefaultVertexFormat.ENTITY;
-        *///?}
     }
 
     /**

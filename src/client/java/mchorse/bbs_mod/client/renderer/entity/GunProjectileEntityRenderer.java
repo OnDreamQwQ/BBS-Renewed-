@@ -61,21 +61,8 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
         zustand.transform = properties.projectileTransform;
     }
 
-    //? if >=1.21.9 {
     @Override
     public void submit(GunProjectileRenderState zustand, PoseStack matrices, SubmitNodeCollector sammler, CameraRenderState kamera)
-    //?} else {
-    /*/^* Vor 1.21.9: Vanilla ruft render; abgegeben wird sofort (SofortSammler). ^/
-    @Override
-    public void render(GunProjectileRenderState zustand, PoseStack matrices, net.minecraft.client.renderer.MultiBufferSource puffer, int licht)
-    {
-        zustand.lightCoords = licht;
-        this.submit(zustand, matrices, new mchorse.bbs_mod.compat.gpu.SofortSammler(puffer),
-            net.minecraft.client.renderer.state.LevelRenderState.INSTANZ.cameraRenderState);
-    }
-
-    public void submit(GunProjectileRenderState zustand, PoseStack matrices, SubmitNodeCollector sammler, CameraRenderState kamera)
-    *///?}
     {
         matrices.pushPose();
 
@@ -97,11 +84,7 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
         matrices.popPose();
 
         /* Namensschild; hiess bis 1.21.1 super.render(...). */
-        //? if >=1.21.9 {
         super.submit(zustand, matrices, sammler, kamera);
-        //?} else {
-        /*super.render(zustand, matrices, ((mchorse.bbs_mod.compat.gpu.SofortSammler) sammler).puffer(), zustand.lightCoords);
-        *///?}
     }
 
     /* ⚠️ getTextureLocation(GunProjectileEntity) ist ersatzlos entfallen — EntityRenderer hat
@@ -114,10 +97,6 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
      */
     public static class GunProjectileRenderState extends EntityRenderState
     {
-        //? if <1.21.9 {
-        /*/^* Vor 1.21.9 traegt EntityRenderState kein Licht; render setzt es hier. ^/
-        public int lightCoords;
-        *///?}
         public Form form;
         public IEntity bbsEntity;
         public float teilTick;

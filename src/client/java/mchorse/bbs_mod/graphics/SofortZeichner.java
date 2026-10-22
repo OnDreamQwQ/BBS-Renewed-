@@ -159,7 +159,7 @@ public final class SofortZeichner
     {
         net.minecraft.client.renderer.GameRenderer renderer = Minecraft.getInstance().gameRenderer;
         GpuSampler linear = RenderSystem.getSamplerCache().getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.LINEAR);
-        return new TextureSetup(textur.view(), renderer.overlayTexture().getTextureView(), renderer.lightmap(),
+        return new TextureSetup(textur.view(), mchorse.bbs_mod.forms.renderers.utils.FormUeberlagerung.view(), renderer.lightmap(),
             textur.sampler(), linear, linear);
     }
 

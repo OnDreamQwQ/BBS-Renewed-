@@ -29,6 +29,7 @@ public final class BlockAenderungMeldenLogik
      */
     public static void geaendert(ClientLevel welt, BlockPos position)
     {
+        if (mchorse.bbs_mod.ui.film.blocks.BlockSourceMask.changed(welt, position)) return;
         BlockDeltaEvents.notifyExternal(welt, position);
     }
 }

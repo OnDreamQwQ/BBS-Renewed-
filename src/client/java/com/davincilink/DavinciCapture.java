@@ -2,19 +2,14 @@
 package com.davincilink;
 
 import com.mojang.logging.LogUtils;
-import mchorse.bbs_mod.utils.FFMpegUtils;
 import org.slf4j.Logger;
 
-import java.io.DataInputStream;
 import java.nio.ByteBuffer;
 import java.util.function.Consumer;
 
 /**
- * The private X server's picture: ffmpeg x11grab (XShm, measured 60 fps at about 3 % of a core
- * in its native bgr0, swapped to RGBA here on the grab thread -- BBS uploads RGBA as it is, and
- * rgb24 had cost 57 % of the render thread in BBS' own conversion, measured 2026-10-12 with
- * JFR) into two fixed buffers,
- * and where Resolve's viewer is ({@link DavinciViewerFinder}) every sixth frame.
+ * Changed BGRA frames from XDamage/XShm or Windows Graphics Capture, in two fixed buffers.
+ * Colour conversion and the viewer key belong to the GPU, never this reader thread.
  */
 final class DavinciCapture
 {
@@ -36,24 +31,41 @@ final class DavinciCapture
     {
         this.width = width;
         this.height = height;
-        this.grab = new ProcessBuilder(FFMpegUtils.getFFMPEG(), "-v", "error", "-f", "x11grab",
-            "-framerate", "60", "-video_size", width + "x" + height, "-i", display,
-            "-f", "rawvideo", "-pix_fmt", "bgr0", "-").redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        this.grab = null;
+        DavinciFrameSource source = DavinciFrameSource.open(this, display, width, height);
 
         Thread reader = new Thread(this::read, "davincilink-screen");
 
         reader.setDaemon(true);
+        source.reader = reader;
         reader.start();
     }
 
     boolean running()
     {
-        return this.grab.isAlive();
+        DavinciFrameSource source = DavinciFrameSource.get(this);
+        return source != null && source.active;
     }
 
     void stop()
     {
-        this.grab.destroy();
+        DavinciFrameSource source = DavinciFrameSource.get(this);
+        if (source != null)
+        {
+            source.stop();
+            try
+            {
+                if (source.reader != null) source.reader.join(1500);
+                if (source.reader != null && source.reader.isAlive())
+                    throw new IllegalStateException("Resolve capture did not stop before closing its X server");
+            }
+            catch (InterruptedException error)
+            {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while stopping Resolve capture", error);
+            }
+        }
+        else if (this.grab != null) this.grab.destroy();
     }
 
     int width()
@@ -113,13 +125,10 @@ final class DavinciCapture
     {
         int size = this.width * this.height * 4;
 
-        try (DataInputStream in = new DataInputStream(this.grab.getInputStream()))
+        DavinciFrameSource source = DavinciFrameSource.get(this);
+        try
         {
             byte[] bytes = new byte[size];
-            /* The last frame as grabbed: a still Resolve still sends 60 frames a second, and swapping,
-             * copying and uploading each cost BBS ~40 % of a core with nothing moving (2026-10-12). */
-            byte[] last = new byte[size];
-            boolean seen = false;
 
             synchronized (this.swap)
             {
@@ -127,19 +136,13 @@ final class DavinciCapture
                 this.back = ByteBuffer.allocateDirect(size);
             }
 
-            while (this.grab.isAlive())
+            while (source.next(bytes))
             {
-                in.readFully(bytes);
-                if (seen && java.util.Arrays.equals(bytes, last))
-                {
-                    continue;
-                }
-                System.arraycopy(bytes, 0, last, 0, size);
-                seen = true;
-                toRgba(bytes);
-
+                /* Find from the same raw frame before publishing it, without alpha mutations. */
+                int[] found = DavinciViewerFinder.find(bytes, this.width, this.height);
                 synchronized (this.swap)
                 {
+                    this.viewer = found;
                     this.back.clear();
                     this.back.put(bytes).flip();
 
@@ -149,18 +152,20 @@ final class DavinciCapture
                     this.back = swapped;
                     this.fresh = true;
                 }
-                if (this.frames++ % 6 == 0)
-                {
-                    this.viewer = DavinciViewerFinder.find(bytes, this.width, this.height);
-                }
+                this.frames++;
             }
         }
         catch (Exception e)
         {
-            if (this.grab.isAlive())
+            if (source.active)
             {
+                source.failure = e.toString();
                 LOGGER.error("[davincilink] Resolve tab picture stopped", e);
             }
+        }
+        finally
+        {
+            source.close();
         }
     }
 }

@@ -216,11 +216,7 @@ public final class FakePlayerSpawner
         {
             LOG.debug("changeGameMode SURVIVAL failed (ignored)", t);
         }
-        //? if >=26.3 {
         player.setPermanentlyInvulnerable(false);
-        //?} else {
-        /*player.setInvulnerable(false);
-        *///?}
 
         LOG.info("Fake player '{}' fully spawned at {},{},{}", safeName, x, y, z);
         return player;

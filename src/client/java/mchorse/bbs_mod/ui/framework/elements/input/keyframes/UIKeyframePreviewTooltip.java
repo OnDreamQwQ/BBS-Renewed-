@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -49,7 +48,6 @@ public class UIKeyframePreviewTooltip implements ITooltip
     private static final int COLOR_SIZE = 48;
     private static final int TEXTURE_SIZE = 96;
     private static final int TEXTURE_MIN_SIZE = 48;
-    private static final int FORM_SIZE = 80;
     private static final int CURSOR_OFFSET = 12;
 
     private final UIKeyframes keyframes;
@@ -60,6 +58,9 @@ public class UIKeyframePreviewTooltip implements ITooltip
     private float poseTick;
     private Object poseValue;
     private Form poseForm;
+    /** What the hovered key changes against the key before it (KeyVorschauFokus), or null */
+    private String poseZeile;
+    private PreviewAggregate aggregate;
 
     public UIKeyframePreviewTooltip(UIKeyframes keyframes)
     {
@@ -85,6 +86,7 @@ public class UIKeyframePreviewTooltip implements ITooltip
         }
 
         Keyframe keyframe = pair.a;
+        if (this.renderAggregate(context, keyframe)) return;
         IKeyframeFactory factory = keyframe.getFactory();
         Object value = keyframe.getValue();
 
@@ -244,32 +246,22 @@ public class UIKeyframePreviewTooltip implements ITooltip
             return;
         }
 
-        FontRenderer font = context.batcher.getFont();
-        PerLimbService.PoseBonePath path = keyframe.getFactory() == KeyframeFactories.POSE_TRANSFORM
-            ? PerLimbService.parsePoseBonePath(sheet.id)
-            : null;
-        String label = path == null ? null : path.bone();
+        PreviewLayout layout = PreviewLayout.of(form, context, this.poseZeile);
+        layout.render(context, this.start(context, layout.width(), layout.height()));
+    }
 
-        int w = FORM_SIZE;
-        int h = FORM_SIZE;
-
-        if (label != null)
-        {
-            w = Math.max(w, font.getWidth(label));
-            h += 4 + font.getHeight();
-        }
-
-        Area area = this.start(context, w, h);
-        int x = area.mx() - FORM_SIZE / 2;
-
-        context.batcher.clip(x, area.y, x + FORM_SIZE, area.y + FORM_SIZE, context);
-        FormUtilsClient.renderUI(form, context, x, area.y, x + FORM_SIZE, area.y + FORM_SIZE);
-        context.batcher.unclip(context);
-
-        if (label != null)
-        {
-            context.batcher.textShadow(label, area.mx() - font.getWidth(label) / 2, area.ey() - font.getHeight(), Colors.WHITE);
-        }
+    private boolean renderAggregate(UIContext context, Keyframe keyframe)
+    {
+        if (!(this.keyframes.getGraph() instanceof mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet dope)
+            || dope.getSheet(context.mouseY) != null) return false;
+        List<Pair<UIKeyframeSheet, Keyframe>> column = mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.DopeSheetFlaeche
+            .previewColumn(dope, context.mouseY, keyframe.getTick());
+        if (this.aggregate == null || !this.aggregate.matches(column))
+            this.aggregate = new PreviewAggregate(column, (sheet, key, value) -> this.createPoseForm(sheet, key.getFactory(), value, key));
+        if (this.aggregate.tiles().isEmpty()) return false;
+        PreviewLayout layout = PreviewLayout.of(this.aggregate.tiles(), context, this.aggregate.label());
+        layout.render(context, this.start(context, layout.width(), layout.height()));
+        return true;
     }
 
     /* Pose form assembly */
@@ -279,6 +271,7 @@ public class UIKeyframePreviewTooltip implements ITooltip
         this.poseKeyframe = null;
         this.poseValue = null;
         this.poseForm = null;
+        this.aggregate = null;
     }
 
     private Form getPoseForm(UIKeyframeSheet sheet, Keyframe keyframe)
@@ -286,7 +279,8 @@ public class UIKeyframePreviewTooltip implements ITooltip
         IKeyframeFactory factory = keyframe.getFactory();
         Object value = keyframe.getValue();
 
-        if (this.poseKeyframe == keyframe && this.poseTick == keyframe.getTick() && this.poseValue != null && factory.compare(this.poseValue, value))
+        if (this.poseKeyframe == keyframe && this.poseTick == keyframe.getTick() && this.poseValue != null
+            && factory.compare(this.poseValue, value) && (!(this.poseForm instanceof ModelForm) || PreviewRegions.ready(this.poseForm)))
         {
             return this.poseForm;
         }
@@ -295,8 +289,18 @@ public class UIKeyframePreviewTooltip implements ITooltip
         this.poseTick = keyframe.getTick();
         this.poseValue = factory.copy(value);
         this.poseForm = this.createPoseForm(sheet, factory, value, keyframe);
+        this.poseZeile = this.poseForm == null ? null : this.fokussieren(sheet, keyframe, value);
 
         return this.poseForm;
+    }
+
+    /** G6: frame the bones this key changes against the previous key (rest pose for the first) */
+    private String fokussieren(UIKeyframeSheet sheet, Keyframe keyframe, Object value)
+    {
+        java.util.Map<String, String> geaendert = PreviewComparison.changes(sheet, keyframe);
+        PreviewComparison.prepare(this.poseForm, sheet, keyframe,
+            reference -> this.createPoseForm(sheet, keyframe.getFactory(), reference, keyframe));
+        return geaendert.isEmpty() ? null : KeyVorschauFokus.zeile(geaendert);
     }
 
     private Form createPoseForm(UIKeyframeSheet sheet, IKeyframeFactory factory, Object value, Keyframe keyframe)
@@ -313,7 +317,7 @@ public class UIKeyframePreviewTooltip implements ITooltip
             return null;
         }
 
-        Form evaluated = this.evaluateAtTick(sheet, owner, keyframe);
+        Form evaluated = this.evaluateAtTick(sheet, owner, keyframe, value);
 
         if (evaluated != null)
         {
@@ -374,7 +378,7 @@ public class UIKeyframePreviewTooltip implements ITooltip
      * belong to a {@link FormProperties} (non-film editors fall back to the plain
      * "config + keyframe value" preview).
      */
-    private Form evaluateAtTick(UIKeyframeSheet sheet, Form owner, Keyframe keyframe)
+    private Form evaluateAtTick(UIKeyframeSheet sheet, Form owner, Keyframe keyframe, Object value)
     {
         if (!(sheet.channel.getParent() instanceof FormProperties properties))
         {
@@ -388,6 +392,17 @@ public class UIKeyframePreviewTooltip implements ITooltip
             return null;
         }
 
+        if (value != keyframe.getValue())
+        {
+            /* Evaluate the same tick and all other layers; changing the time would also undo root motion. */
+            FormProperties reference = new FormProperties(properties.getId());
+            reference.fromData(properties.toData());
+            mchorse.bbs_mod.utils.keyframes.KeyframeChannel channel = reference.properties.get(sheet.id);
+            if (channel == null) throw new IllegalStateException("Preview track missing: " + sheet.id);
+            channel.removeAll();
+            channel.insert(keyframe.getTick(), value);
+            properties = reference;
+        }
         properties.applyProperties(copy, keyframe.getTick());
 
         String path = FormUtils.getPath(owner);

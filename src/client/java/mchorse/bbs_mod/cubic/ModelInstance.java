@@ -101,6 +101,7 @@ public class ModelInstance implements IModelInstance
 
     public transient Matrix4f lastBaseTransform;
     public transient Form form;
+    public transient mchorse.bbs_mod.cubic.jem.CemAnimation cemAnimation;
 
     public ModelInstance(String id, IModel model, Animations animations, Link texture)
     {
@@ -115,6 +116,12 @@ public class ModelInstance implements IModelInstance
     public IModel getModel()
     {
         return this.model;
+    }
+
+    @Override
+    public java.util.Map<String, String> getProceduralBones()
+    {
+        return this.config.proceduralBones.get();
     }
 
     @Override
@@ -438,7 +445,7 @@ public class ModelInstance implements IModelInstance
                 matrix.rotateY(MathUtils.PI).mul(orderedBone.mat);
                 origin.rotateY(MathUtils.PI).mul(orderedBone.originMat);
 
-                entry.captureEvaluatedRotation(orderedBone.transform, orderedBone.orient, false);
+                entry.captureEvaluatedRotation(orderedBone.transform, null, false);
             }
         }
     }
@@ -642,7 +649,7 @@ public class ModelInstance implements IModelInstance
     {
         for (ModelGroup group : model.getAllGroups())
         {
-            if (!group.visible || (group.cubes.isEmpty() && group.meshes.isEmpty()))
+            if (!group.isVisible() || (group.cubes.isEmpty() && group.meshes.isEmpty()))
             {
                 continue;
             }

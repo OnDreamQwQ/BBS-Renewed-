@@ -7,7 +7,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.cubic.ik.RigMechanik;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -274,14 +273,8 @@ public final class RigPropertyCurves
                 return null;
             }
 
-            RigMechanik.installieren(bobj, form.model.get());
-
-            if (!(bobj.getArmature().zwang instanceof RigMechanik mechanik))
-            {
-                return null;
-            }
-
-            return mechanik.treiber.regler.reglerVon(path.bone()).get(path.property());
+            /* Rig-Regler sind im MIT-Stand nicht enthalten */
+            return null;
         }
         catch (Exception ignored)
         {

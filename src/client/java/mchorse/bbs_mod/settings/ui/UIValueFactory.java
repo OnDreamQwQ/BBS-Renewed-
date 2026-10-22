@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UINumericInput;
+import mchorse.bbs_mod.ui.framework.elements.input.SliderNachfuehrung;
 import mchorse.bbs_mod.ui.framework.elements.input.UISliderTrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
@@ -129,6 +130,11 @@ public class UIValueFactory
         if (!value.isLive())
         {
             trackpad.delayedInput();
+        }
+        else if (trackpad instanceof UISliderTrackpad slider)
+        {
+            /* The only live value is ui_scale, which rescales the very window it sits in */
+            SliderNachfuehrung.an(slider);
         }
         trackpad.setValue(value.get());
         trackpad.tooltip(L10n.lang(getValueCommentKey(value)));

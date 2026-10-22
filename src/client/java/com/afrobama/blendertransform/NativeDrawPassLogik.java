@@ -23,20 +23,19 @@ public final class NativeDrawPassLogik
     public static void executeSolid(ChunkSectionsToRender sections,
         FeatureRenderDispatcher.PreparedFrame prepared, RenderPass pass, Operation<Void> original)
     {
-        if (!GpuBackend.isVulkan())
-        {
-            original.call(sections, prepared, pass);
-            return;
-        }
-
         /* LevelRenderer.render imports GameRenderer.mainRenderTarget into the framegraph;
-         * its opaque pass uses that same color+depth pair in 26.3. */
+         * its opaque pass uses that same color+depth pair in 26.3. Both backends already
+         * have this pass open when AFTER_SOLID_FEATURES invokes BBS; opening another
+         * pass there is rejected before any model geometry reaches the backend. */
         RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         try (NativeDrawPassScope scope = NativeDrawPassScope.enter(pass,
             target.getColorTextureView(), target.getDepthTextureView()))
         {
             original.call(sections, prepared, pass);
-            com.afrobama.bbstools.client.bbs.fastpath.Tier2hInstancedDraw.drawNativeDeferred(pass);
+            if (GpuBackend.isVulkan())
+            {
+                com.afrobama.bbstools.client.bbs.fastpath.Tier2hInstancedDraw.drawNativeDeferred(pass);
+            }
         }
     }
 }

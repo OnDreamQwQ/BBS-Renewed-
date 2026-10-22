@@ -100,6 +100,8 @@ public class FilmControllerContext
         this.local = false;
         this.space = TransformSpace.LOCAL;
         this.gizmoView = null;
+        this.bone2 = null;
+        this.local2 = false;
         this.anchorGizmo = false;
         this.anchorLocal = false;
         this.nameTag = "";
@@ -120,6 +122,7 @@ public class FilmControllerContext
          * der Umstellung vom Sofort-Verbraucher auf den Auftrags-Sammler im Namen gefolgt. */
         this.consumers = context.submitNodeCollector();
         this.transition = net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        this.gizmoOnly = mchorse.bbs_mod.camera.clips.misc.RecordedViewCamera.hidesBody(entity, this.transition);
 
         /* ⚗️ HIER STAND EINE KAMERA-SONDE, UND SIE HAT DIE FRAGE BEANTWORTET (2026-08-03):
          * kamera.gleich = 22527, kamera.weicht-ab = 0. Die Kameraposition, mit der der
@@ -142,6 +145,7 @@ public class FilmControllerContext
         this.stack = stack;
         this.consumers = consumers;
         this.transition = transition;
+        this.gizmoOnly = mchorse.bbs_mod.camera.clips.misc.RecordedViewCamera.hidesBody(entity, transition);
 
         return this;
     }
@@ -149,6 +153,7 @@ public class FilmControllerContext
     public FilmControllerContext transition(float transition)
     {
         this.transition = transition;
+        this.gizmoOnly |= mchorse.bbs_mod.camera.clips.misc.RecordedViewCamera.hidesBody(this.entity, transition);
 
         return this;
     }
@@ -231,7 +236,7 @@ public class FilmControllerContext
     /** See {@link #gizmoOnly}. */
     public FilmControllerContext gizmoOnly(boolean gizmoOnly)
     {
-        this.gizmoOnly = gizmoOnly;
+        this.gizmoOnly = gizmoOnly || mchorse.bbs_mod.camera.clips.misc.RecordedViewCamera.hidesBody(this.entity, this.transition);
 
         return this;
     }

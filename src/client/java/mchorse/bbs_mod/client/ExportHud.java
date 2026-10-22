@@ -78,7 +78,7 @@ public final class ExportHud
 
         try
         {
-            mc.gui.hud.extractRenderState(hud, mc.getDeltaTracker());
+            mchorse.bbs_mod.film.capture.HudRecording.extractHud(hud, () -> mc.gui.hud.extractRenderState(hud, mc.getDeltaTracker()));
         }
         finally
         {
@@ -108,7 +108,7 @@ public final class ExportHud
     }
 
     /** Sets the window's GUI width, height and scale; returns the previous ones. */
-    private static int[] guiGroesse(int[] werte)
+    public static int[] guiGroesse(int[] werte)
     {
         try
         {

@@ -3,12 +3,8 @@ package mchorse.bbs_mod.mixin;
 import com.afrobama.bbstools.kernel.KernelBruecke;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
-//? if >=1.21.6 {
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-//?} else {
-/*import net.minecraft.nbt.CompoundTag;
-*///?}
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -35,21 +31,13 @@ public class PlayerEntityMixin
      * ist der von 26.2 vorgesehene Weg fuer fremde Strukturen und laesst die Morph-Seite
      * unveraendert. */
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    //? if >=1.21.6 {
     public void onWriteCustomDataToNbt(ValueOutput ausgabe, CallbackInfo info)
-    //?} else {
-    /*public void onWriteCustomDataToNbt(CompoundTag ausgabe, CallbackInfo info)
-    *///?}
     {
         KernelBruecke.rufe("SpielerFormSpeichernLogik", "schreiben", this, ausgabe);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    //? if >=1.21.6 {
     public void onReadCustomDataFromNbt(ValueInput eingabe, CallbackInfo info)
-    //?} else {
-    /*public void onReadCustomDataFromNbt(CompoundTag eingabe, CallbackInfo info)
-    *///?}
     {
         KernelBruecke.rufe("SpielerFormSpeichernLogik", "lesen", this, eingabe);
     }

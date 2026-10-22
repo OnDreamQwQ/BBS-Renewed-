@@ -58,14 +58,9 @@ public final class EntitaetVersandLogik
         }
 
         float teilTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        //? if >=1.21.5 {
-        int licht = zustand.lightCoords;
-        //?} else {
-        /*int licht = mchorse.bbs_mod.compat.gpu.ZustandsLicht.aktuell;
-        *///?}
 
         if (lebendig instanceof AbstractClientPlayer spieler
-            && MorphRenderer.renderPlayer(spieler, 0F, teilTick, matrizen, sammler, licht))
+            && MorphRenderer.renderPlayer(spieler, 0F, teilTick, matrizen, sammler, zustand.lightCoords))
         {
             return true;
         }
@@ -73,6 +68,6 @@ public final class EntitaetVersandLogik
         int ueberlagerung = OverlayTexture.pack(0F, lebendig.hurtTime > 0 || lebendig.deathTime > 0);
 
         return MorphRenderer.renderLivingEntity(lebendig, 0F, teilTick, matrizen, sammler,
-            licht, ueberlagerung);
+            zustand.lightCoords, ueberlagerung);
     }
 }

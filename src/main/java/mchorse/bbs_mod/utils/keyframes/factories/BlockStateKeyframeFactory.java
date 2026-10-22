@@ -77,4 +77,10 @@ public class BlockStateKeyframeFactory implements IKeyframeFactory<BlockState>
     {
         return a;
     }
+
+    @Override
+    public boolean isStepped()
+    {
+        return true;
+    }
 }

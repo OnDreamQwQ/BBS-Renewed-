@@ -197,14 +197,13 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
              * sind das verschiedene). Der Rest ist derselbe Zustand. */
             org.joml.Matrix4f pose = new org.joml.Matrix4f(context.batcher.pose().last().pose());
             net.minecraft.client.gui.navigation.ScreenRectangle flaeche =
-                new net.minecraft.client.gui.navigation.ScreenRectangle(
-                    this.area.x, this.area.y, this.area.w, this.area.h);
+                mchorse.bbs_mod.ui.framework.UISkala.nachMinecraft(this.area);
 
             context.batcher.bildImBild(new mchorse.bbs_mod.ui.framework.elements.utils.vorschau.VorschauModellZustand(
                 this.form, this.getTargetEntity(), this.camera,
                 new Matrix4f(this.camera.projection), pose,
                 mchorse.bbs_mod.graphics.Standbild.uebergang(context.getTransition()),
-                this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                flaeche.left(), flaeche.top(), flaeche.right(), flaeche.bottom(),
                 flaeche, flaeche));
 
             if (this.form.hitbox.get())

@@ -10,12 +10,14 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.utils.clips.Clip;
 import org.slf4j.Logger;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +44,8 @@ public final class DavinciFilmSync
     public static final String TYPE_CLIPS_RESULT = "CLIPS_RESULT";
     public static final String ORIGIN_DAVINCI = "davinci";
 
-    private static final Map<Clip, String> IDS = new IdentityHashMap<>();
+    /** Clips and video replays (DavinciVideos) of the open film, by identity. */
+    private static final Map<Object, String> IDS = new IdentityHashMap<>();
 
     private static int connections;
     private static String lastSent = "";
@@ -126,6 +129,14 @@ public final class DavinciFilmSync
         {
             DavinciMedia.handle(server, type, BridgeProtocol.getFields(message));
         }
+        else if ("LINK_NOTE".equals(type))
+        {
+            DavinciLinkNotice.accept(BridgeProtocol.getFields(message));
+        }
+        else if ("VIEWER_READY".equals(type))
+        {
+            DavinciViewerDefaults.result(BridgeProtocol.getFields(message));
+        }
         else if (BridgeProtocol.TYPE_HELLO.equals(type))
         {
             JsonObject fields = BridgeProtocol.getFields(message);
@@ -147,26 +158,36 @@ public final class DavinciFilmSync
     {
         JsonObject out = new JsonObject();
         JsonArray clips = new JsonArray();
-        List<Clip> present = film.camera.get();
+        List<Object> present = new ArrayList<>(film.camera.get());
+
+        present.addAll(DavinciVideos.linked(film));
 
         /* Identity, not equals: keep exactly the clip objects still in this film. */
         IDS.keySet().removeIf((clip) -> present.stream().noneMatch((p) -> p == clip));
 
-        for (Clip clip : present)
+        for (Object clip : present)
         {
-            clips.add(DavinciSnapshot.encode(clip));
+            clips.add(clip instanceof Replay replay ? DavinciVideos.encode(replay) : DavinciSnapshot.encode((Clip) clip));
         }
 
         out.addProperty("film_id", film.getId() == null ? "" : film.getId());
         out.addProperty("title", film.getId() == null ? "" : film.getId());
         out.addProperty("ack", ack);
         out.add("clips", clips);
+        DavinciViewerDefaults.metadata(out);
 
         if (!fps.isEmpty())
         {
             File placeholder = DavinciPlaceholder.get(fps);
 
             out.addProperty("placeholder", placeholder == null ? "" : placeholder.getAbsolutePath());
+
+            /* Camera clips are cut from the film's own media, so a render can replace it (DavinciProxy). */
+            File media = film.getId() == null ? null : DavinciProxy.media(film.getId(), fps);
+
+            out.addProperty("camera_media", media == null ? "" : media.getAbsolutePath());
+            /* A new render changes only the file; this makes it a new FILM, so Resolve re-reads it. */
+            out.addProperty("camera_media_version", media == null ? 0L : media.lastModified());
             out.addProperty("placeholder_error", DavinciPlaceholder.error(fps));
         }
 
@@ -174,9 +195,15 @@ public final class DavinciFilmSync
     }
 
     /** The clip's uuid for this session, made on first sight. */
-    static String uuidOf(Clip clip)
+    static String uuidOf(Object clip)
     {
         return IDS.computeIfAbsent(clip, (c) -> UUID.randomUUID().toString());
+    }
+
+    /** The timeline rate of the connected Resolve, or "" without one. */
+    public static String fps()
+    {
+        return fps;
     }
 
     public static String project()
@@ -184,12 +211,12 @@ public final class DavinciFilmSync
         return project;
     }
 
-    static String idOf(Clip clip)
+    static String idOf(Object clip)
     {
         return IDS.get(clip);
     }
 
-    static void bind(Clip clip, String uuid)
+    static void bind(Object clip, String uuid)
     {
         IDS.put(clip, uuid);
     }

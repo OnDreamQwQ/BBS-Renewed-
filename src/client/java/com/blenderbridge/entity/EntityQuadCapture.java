@@ -93,9 +93,7 @@ final class EntityQuadCapture implements VertexConsumer
         return this;
     }
 
-    //? if >=26.3 {
     @Override
-    //?}
     public VertexConsumer setUv3(float u, float v)
     {
         /* The base-texture OBJ export records setUv, excluding vanilla effect UVs

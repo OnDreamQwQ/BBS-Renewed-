@@ -48,7 +48,14 @@ public final class NanoBausteine
 	public static void feld(long vg, float x, float y, float b, float k,
 		String etikett, String wert, int achsPunkt, float fuellung, int gruppe)
 	{
-		NanoStifte.widgetGruppe(vg, x, y, b, H_WIDGET * k, R_WIDGET * k, FELD, k, gruppe);
+		feld(vg, x, y, b, k, etikett, wert, achsPunkt, fuellung, gruppe, FELD);
+	}
+
+	/** Wie oben, mit eigenem Feldgrund (G7: FELD_KEY / FELD_ANIMIERT). */
+	public static void feld(long vg, float x, float y, float b, float k,
+		String etikett, String wert, int achsPunkt, float fuellung, int gruppe, int grund)
+	{
+		NanoStifte.widgetGruppe(vg, x, y, b, H_WIDGET * k, R_WIDGET * k, grund, k, gruppe);
 
 		if (fuellung >= 0F)
 		{

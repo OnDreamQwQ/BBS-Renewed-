@@ -20,11 +20,7 @@ public class SuperFakePlayerNetworkHandler extends ServerGamePacketListenerImpl
     }
 
     @Override
-    //? if >=1.21.6 {
     public void send(Packet<?> packet, @Nullable io.netty.channel.ChannelFutureListener callbacks)
-    //?} else {
-    /*public void send(Packet<?> packet, @Nullable net.minecraft.network.PacketSendListener callbacks)
-    *///?}
     {}
 
     private static final class FakeClientConnection extends Connection

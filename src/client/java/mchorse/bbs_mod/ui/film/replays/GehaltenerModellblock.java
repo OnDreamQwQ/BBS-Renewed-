@@ -35,7 +35,8 @@ import java.util.List;
  * Task 114: animate the model block a replay holds, like any other form.
  *
  * <p>The held block becomes a prop of its own -- a replay "Held: name" with a copy of the
- * block's form, anchored to the holder's main-hand item bone at exactly the place the item
+ * block's form, anchored to the holder's item bone of the hand that holds it (main hand first,
+ * then the off hand), at exactly the place the item
  * renders (ModelFormRenderer.renderItems plus ModelBlockItemRenderer.submit). That is how
  * animation tools treat props (an object constrained to the hand) and in BBS it brings every
  * track and editor along; collapsed it is one row. Where the holder held this block it keeps a
@@ -55,10 +56,23 @@ public final class GehaltenerModellblock
 
         List<Replay> selected = list.panel == null ? List.of() : list.getSelectedReplays();
 
-        if (selected.size() == 1 && list.panel.getData() != null && slot(selected.get(0)) != null
-            && held(selected.get(0), list.panel.getCursor()) != null)
+        Griff griff = selected.size() == 1 && list.panel.getData() != null ? griff(selected.get(0), list.panel.getCursor()) : null;
+
+        if (griff != null && slot(selected.get(0), griff.links()) != null)
         {
-            menu.action(Icons.BLOCK, ANIMATE, () -> create(list, selected.get(0)));
+            menu.action(Icons.BLOCK, ANIMATE, () ->
+            {
+                Film film = list.panel.getData();
+                film.preNotify();
+                try
+                {
+                    create(list, selected.get(0));
+                }
+                finally
+                {
+                    film.postNotify();
+                }
+            });
 
             if (mchorse.bbs_mod.ui.utils.Tutorials.link("held_model_block") != null)
             {
@@ -67,15 +81,27 @@ public final class GehaltenerModellblock
         }
     }
 
-    private static ItemStack held(Replay replay, int tick)
-    {
-        ItemStack stack = mchorse.bbs_mod.film.replays.HandAusHotbar.hand(replay.keyframes, tick);
+    /** A model block in a hand at the cursor; {@code links} = the off hand (drawn as the left hand). */
+    private record Griff(ItemStack stack, boolean links)
+    {}
 
-        return stack != null && stack.getItem() == BBSMod.MODEL_BLOCK_ITEM ? stack : null;
+    /** The main hand (the hotbar slot) first, then the off hand: either may hold the block (owner's film, 2026-10-15). */
+    private static Griff griff(Replay replay, int tick)
+    {
+        ItemStack main = mchorse.bbs_mod.film.replays.HandAusHotbar.hand(replay.keyframes, tick);
+
+        if (main != null && main.getItem() == BBSMod.MODEL_BLOCK_ITEM)
+        {
+            return new Griff(main, false);
+        }
+
+        ItemStack off = replay.keyframes.offHand.interpolate(tick, ItemStack.EMPTY);
+
+        return off != null && off.getItem() == BBSMod.MODEL_BLOCK_ITEM ? new Griff(off, true) : null;
     }
 
-    /** The first main-hand item slot of the holder's model, where renderItems draws the item. */
-    private static ArmorSlot slot(Replay replay)
+    /** The first item slot of that hand on the holder's model, where renderItems draws the item. */
+    private static ArmorSlot slot(Replay replay, boolean links)
     {
         if (!(replay.form.get() instanceof ModelForm form))
         {
@@ -83,19 +109,74 @@ public final class GehaltenerModellblock
         }
 
         ModelInstance model = BBSModClient.getModels().getModel(form.model.get());
+        List<ArmorSlot> slots = model == null ? null : links ? model.getItemsOff() : model.getItemsMain();
 
-        return model == null || model.getItemsMain().isEmpty() ? null : model.getItemsMain().get(0);
+        return slots == null || slots.isEmpty() ? null : slots.get(0);
     }
 
     private static void create(UIReplayList list, Replay holder)
     {
+        GehaltenerModellblockFortsetzung.erhalten(list.panel.getData(), holder);
+        create(list, holder, griff(holder, list.panel.getCursor()));
+    }
+
+    public static boolean ausHand(UIReplayList list, Replay holder, boolean links)
+    {
         Film film = list.panel.getData();
-        ItemStack stack = held(holder, list.panel.getCursor());
-        ArmorSlot slot = slot(holder);
+        if (film == null)
+        {
+            return false;
+        }
+        ItemStack stack = links ? holder.keyframes.offHand.interpolate(list.panel.getCursor(), ItemStack.EMPTY)
+            : mchorse.bbs_mod.film.replays.HandAusHotbar.hand(holder.keyframes, list.panel.getCursor());
+        if (stack == null || stack.getItem() != BBSMod.MODEL_BLOCK_ITEM || slot(holder, links) == null)
+        {
+            return false;
+        }
+        ModelBlockItemRenderer.Item item = ModelBlockItemRenderer.get(stack);
+        ItemDisplayContext mode = links ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        if (item == null || item.entity.getProperties().getForm(mode) == null)
+        {
+            throw new IllegalStateException("The held model block has no form for this hand");
+        }
+        if (list.panel.getUndoHandler() != null)
+        {
+            list.panel.getUndoHandler().submitUndo();
+        }
+        film.preNotify();
+        try
+        {
+            GehaltenerModellblockFortsetzung.erhalten(film, holder);
+            stack = links ? holder.keyframes.offHand.interpolate(list.panel.getCursor(), ItemStack.EMPTY)
+                : mchorse.bbs_mod.film.replays.HandAusHotbar.hand(holder.keyframes, list.panel.getCursor());
+            create(list, holder, new Griff(stack, links));
+            return true;
+        }
+        finally
+        {
+            film.postNotify();
+            if (list.panel.getUndoHandler() != null)
+            {
+                list.panel.getUndoHandler().submitUndo();
+                list.panel.getUndoHandler().getUndoManager().markLastUndoNoMerging();
+            }
+        }
+    }
+
+    private static void create(UIReplayList list, Replay holder, Griff griff)
+    {
+        Film film = list.panel.getData();
+        ItemStack stack = griff == null ? null : griff.stack();
+        ArmorSlot slot = griff == null ? null : slot(holder, griff.links());
         ModelBlockItemRenderer.Item item = stack == null ? null : ModelBlockItemRenderer.get(stack);
-        ItemDisplayContext mode = ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        ItemDisplayContext mode = griff != null && griff.links() ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
 
         if (item == null || slot == null || item.entity.getProperties().getForm(mode) == null)
+        {
+            return;
+        }
+
+        if (mchorse.bbs_mod.client.renderer.item.GehaltenerPropVerweis.wiederverwenden(list, holder, slot.group, stack, griff.links()))
         {
             return;
         }
@@ -107,7 +188,7 @@ public final class GehaltenerModellblock
         Matrix4f path = new Matrix4f().rotateX((float) Math.toRadians(90)).rotateY((float) Math.toRadians(180))
             .translate(0F, 0.125F, 0F).mul(slot.transform.createMatrix()).translate(0F, -0.5F, 0F)
             .mul(item.entity.getProperties().getTransform(mode).createMatrix());
-        Anchor anchor = new Anchor(film.replays.getList().indexOf(holder), slot.group, false, false);
+        Anchor anchor = new Anchor(film.replays.getList().indexOf(holder), slot.group, true, true, true);
         Transform offset = anchor.transform;
 
         path.getTranslation(offset.translate);
@@ -118,17 +199,18 @@ public final class GehaltenerModellblock
         Form form = FormUtils.copy(item.entity.getProperties().getForm(mode));
         Replay prop = film.replays.addReplay();
 
+        form.visible.set(true);
         form.anchor.set(anchor);
         prop.form.set(form);
-        prop.label.set("Held: " + form.getDisplayName());
+        prop.label.set(mchorse.bbs_mod.client.renderer.item.GehaltenerBlockPicker.name(film, form, griff.links()));
         prop.category.set(holder.category.get());
         prop.shadow.set(false);
-        handOver(holder, prop, form, stack);
+        handOver(holder, prop, form, stack, griff.links());
+        mchorse.bbs_mod.client.renderer.item.GehaltenerPropVerweis.binden(film, holder, prop, griff.links(), hollow(stack));
 
         list.refreshReplayList();
         list.update();
-        list.panel.replayEditor.setReplay(prop);
-        list.scrollToReplay(prop);
+        mchorse.bbs_mod.client.renderer.item.GehaltenerBlockPicker.zeigen(list.panel, prop);
         list.panel.getController().createEntities();
         list.panel.replayEditor.updateChannelsList();
     }
@@ -139,9 +221,9 @@ public final class GehaltenerModellblock
      * the prop with it, measured 2026-10-12), and the block is not drawn twice. The prop is visible
      * exactly there.
      */
-    private static void handOver(Replay holder, Replay prop, Form form, ItemStack stack)
+    private static void handOver(Replay holder, Replay prop, Form form, ItemStack stack, boolean links)
     {
-        KeyframeChannel<ItemStack> hand = holder.keyframes.mainHand;
+        KeyframeChannel<ItemStack> hand = links ? holder.keyframes.offHand : holder.keyframes.mainHand;
         KeyframeChannel visible = prop.properties.getOrCreate(form, "visible");
         ItemStack hollow = hollow(stack);
         boolean always = true;
@@ -166,7 +248,8 @@ public final class GehaltenerModellblock
         /* The first-person hand shows the selected HOTBAR slot, not the main hand: a recording
          * keys both, and only hollowing the main hand left the hand drawing the old block
          * (owner's film, 2026-10-13). */
-        for (KeyframeChannel<ItemStack> slot : holder.keyframes.hotbarSlots)
+        /* The off hand has no hotbar slot */
+        for (KeyframeChannel<ItemStack> slot : links ? new KeyframeChannel[0] : holder.keyframes.hotbarSlots)
         {
             for (Keyframe<ItemStack> keyframe : slot.getKeyframes())
             {

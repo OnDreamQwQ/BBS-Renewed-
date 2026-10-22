@@ -35,8 +35,8 @@ public final class DavinciLinkClient implements ClientModInitializer
         });
         Runtime.getRuntime().addShutdownHook(new Thread(() ->
         {
-            DavinciScreen.INSTANCE.shutdown();       // asks Resolve to save and quit over the link
-            SERVER.stop();
+            try { DavinciScreen.INSTANCE.shutdown(); }
+            finally { SERVER.stop(); }
         }, "davincilink-shutdown"));
         LOGGER.info("[davincilink] client init on port {}", SERVER.getPort());
     }

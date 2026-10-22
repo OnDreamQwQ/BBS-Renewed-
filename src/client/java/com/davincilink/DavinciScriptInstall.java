@@ -73,7 +73,8 @@ public final class DavinciScriptInstall
             return;
         }
 
-        try (InputStream in = DavinciScriptInstall.class.getResourceAsStream("/assets/bbs/davinci/bbs_link.py"))
+        try (DavinciRuntimeAssets.Pinned resources = DavinciRuntimeAssets.pin();
+             InputStream in = DavinciResources.open("bbs_link.py"))
         {
             if (in == null)
             {
@@ -81,15 +82,20 @@ public final class DavinciScriptInstall
             }
 
             Path utility = scripts.resolve("Utility");
+            Path runtime = scripts.resolveSibling("BBSLink-" + port).resolve("runtime");
+            DavinciViewerDefaults.install(runtime);
+            String module = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             String starter = "# BBS Link: connects this DaVinci Resolve to BBS (written by BBS, overwritten on update).\n"
                 + "import sys\n"
-                + "sys.path.insert(0, " + pythonString(utility.toString()) + ")\n"
+                + "sys.path.insert(0, " + pythonString(runtime.toString()) + ")\n"
                 + "import bbs_link\n"
                 + "bbs_link.main(app=resolve, port=" + port + ")\n";
 
             Files.createDirectories(utility);
-            write(utility.resolve("bbs_link.py"), new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            write(runtime.resolve("bbs_link.py"), module);
+            write(utility.resolve("bbs_link.py"), "import sys\nsys.path.insert(0, " + pythonString(runtime.toString()) + ")\n" + module);
             write(utility.resolve("BBS Link.py"), starter);
+            if (com.sun.jna.Platform.isWindows()) DavinciLuaInstall.install(scripts, port);
         }
         catch (Exception e)
         {

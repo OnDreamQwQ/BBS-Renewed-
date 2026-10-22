@@ -58,6 +58,11 @@ public final class ZweitKamera
     public static void zeichnen(DeltaTracker delta, RenderTarget target, double[] pose, float fov)
     {
         Minecraft mc = Minecraft.getInstance();
+        /* Every terrain extract rotates Sodium's 3-slot Vulkan ring and later waits on the fence of
+         * the slot it reuses. Main frame + this pass + its camera restore made three rotations in one
+         * submit: "Cannot wait on a fence for the current submit", every workplace world view stayed
+         * black (7950 on Vulkan, 2026-10-20). Ending the submit here makes those fences waitable. */
+        com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().submit();
         WindowRenderState fenster = mc.gameRenderer.gameRenderState().windowRenderState;
         int breite = fenster.width;
         int hoehe = fenster.height;
@@ -83,14 +88,16 @@ public final class ZweitKamera
         try
         {
             mc.gameRenderer.mainCamera().update(delta);
-            mc.gameRenderer.extract(delta, true);
+            welt(delta);
+            /* No clouds in this pass: CloudRenderer fills its UBO/mesh ring slot once per frame for
+             * the main camera, and the second prepare in the same frame drew them black (measured:
+             * a black wedge at the camera view's horizon, black dots in its sky). The finally block
+             * extracts again, which restores the main frame's setting. */
+            mc.gameRenderer.gameRenderState().optionsRenderState.cloudStatus = net.minecraft.client.CloudStatus.OFF;
             fenster.width = target.width;
             fenster.height = target.height;
-            //? if >=26.3 {
             mc.gameRenderer.renderLevel();
-            //?} else {
-            /*mc.gameRenderer.renderLevel(delta);
-            *///?}
+            mchorse.bbs_mod.arbeitsplatz.ArbeitsplatzKamera.merken();
         }
         finally
         {
@@ -107,9 +114,54 @@ public final class ZweitKamera
             mc.levelRenderer.visibleSections().addAll(sichtbar);
             mc.levelRenderer.nearbyVisibleSections().clear();
             mc.levelRenderer.nearbyVisibleSections().addAll(nah);
-            /* The main frame's GUI is drawn after this: extract camera, window and GUI again. */
-            mc.gameRenderer.mainCamera().update(delta);
-            mc.gameRenderer.extract(delta, true);
+            /* Camera, window and level back to the main frame; its GUI state was never touched.
+             * Outside a workplace context: its camera controller must not steer the window's. */
+            mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.ohne(() ->
+            {
+                mc.gameRenderer.mainCamera().update(delta);
+                welt(delta);
+            });
+        }
+    }
+
+    /**
+     * GameRenderer.extract without its Gui.extractRenderState. The editor's GUI belongs to the main
+     * camera and is built once per frame; through extract() it was built again inside this pass, under
+     * the film camera, and queued the bone gizmo from there -- 160 px beside its bone, and the editor UI
+     * built three times per frame (6 -> 2-3 FPS with the view docked; both measured 2026-10-16).
+     * Reflection, so it hotswaps; a Minecraft without these members falls back to the full extract.
+     */
+    private static void welt(DeltaTracker delta)
+    {
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.renderer.GameRenderer gr = mc.gameRenderer;
+
+        try
+        {
+            Class<?> k = net.minecraft.client.renderer.GameRenderer.class;
+            float teil = delta.getGameTimeDeltaPartialTick(false);
+            java.lang.reflect.Field licht = k.getDeclaredField("lightmapRenderStateExtractor");
+            java.lang.reflect.Method kamera = k.getDeclaredMethod("extractCamera", DeltaTracker.class, float.class);
+
+            licht.setAccessible(true);
+            kamera.setAccessible(true);
+            gr.gameRenderState().shouldRenderLevel = mc.level != null;
+
+            for (String name : new String[] {"extractWindow", "extractOptions"})
+            {
+                java.lang.reflect.Method m = k.getDeclaredMethod(name);
+
+                m.setAccessible(true);
+                m.invoke(gr);
+            }
+
+            ((net.minecraft.client.renderer.LightmapRenderStateExtractor) licht.get(gr)).extract(gr.gameRenderState().lightmapRenderState, 1F);
+            kamera.invoke(gr, delta, teil);
+            mc.levelExtractor.extract(delta, gr.mainCamera(), teil);
+        }
+        catch (ReflectiveOperationException fehler)
+        {
+            gr.extract(delta, true);
         }
     }
 

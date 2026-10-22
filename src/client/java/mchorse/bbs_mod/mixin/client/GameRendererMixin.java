@@ -11,9 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-//? if >=26.3 {
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
-//?}
 import org.joml.Matrix4f;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -176,7 +174,6 @@ public class GameRendererMixin
         MixinBruecke.rufe("SpielRendererLogik", "weltEnde");
     }
 
-    //? if >=26.3 {
     /**
      * {@code render3dHud} @HEAD — nach der Welt UND nach dem Composite eines Shaderpacks
      * (Vitrail haengt sein {@code PackChain.draw} direkt hinter {@code LevelRenderer.render}),
@@ -203,15 +200,6 @@ public class GameRendererMixin
     {
         return (RenderTarget) MixinBruecke.rufePflicht("SpielRendererLogik", "himmelsziel", original);
     }
-    //?} else {
-    /*@Inject(method = "renderLevel", require = 1, at = @At(value = "INVOKE", shift = At.Shift.AFTER,
-        target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lorg/joml/Matrix4fc;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"))
-    private void onAfterLevel(net.minecraft.client.DeltaTracker delta, CallbackInfo info)
-    {
-        MixinBruecke.rufe("SpielRendererLogik", "nachDerWelt",
-            ((net.minecraft.client.renderer.GameRenderer) (Object) this).gameRenderState().levelRenderState.cameraRenderState);
-    }
-    *///?}
 
     /**
      * ⛔ EINHAENGUNG ZURUECK AUF DIE FORM DER VORLAGE (2026-08-02).

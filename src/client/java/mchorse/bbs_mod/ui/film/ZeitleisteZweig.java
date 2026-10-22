@@ -75,6 +75,32 @@ public final class ZeitleisteZweig
 		}
 	}
 
+	/** Undo keeps the editor you chose (Blender). It used to restore the shown editor from a stale UI
+	 *  snapshot: undoing a key jumped to the camera clips while the menu still read "Dope Sheet"
+	 *  (measured 2026-10-15). Without the Nano timeline the old restore stays. */
+	/** A bone picked to pose: the timeline leaves the camera clips for the dope sheet, so the key the
+	 *  pose writes is in view (BBS FS's pickReplay shows the replay editor the same way). Before, the
+	 *  key went in unseen (speed test T4, 2026-10-16). */
+	public static void posieren(UIFilmPanel panel)
+	{
+		if (panel != null && panel.zeitleisteNano instanceof UIZeitleisteNano z && z.modus == 2)
+		{
+			z.modusUmschalten(2);
+		}
+	}
+
+	public static void zeigen(UIFilmPanel panel, int index)
+	{
+		if (panel.zeitleisteNano instanceof UIZeitleisteNano z)
+		{
+			anwenden(panel, z.modus);
+		}
+		else
+		{
+			panel.showPanel(index);
+		}
+	}
+
 	/**
 	 * Lineal-Dekor des Replay-Dope-Sheets: der alte Ruler-Weg (Audio-Wellenform,
 	 * Clip-Gradient). Die Film-Merkstellen zeichnet UIFilmKeyframes.renderOverlay —

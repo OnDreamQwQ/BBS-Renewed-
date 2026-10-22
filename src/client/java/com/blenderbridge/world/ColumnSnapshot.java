@@ -13,9 +13,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
-//? if >=26.1 {
 import net.minecraft.world.level.CardinalLighting;
-//?}
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
@@ -215,12 +213,7 @@ public final class ColumnSnapshot implements BlockAndTintGetter
      * Die Würfel-Schattierung dieser Dimension, einmal beim Bauen kopiert — das einzige Stück
      * Weltzustand, das {@link #cardinalLighting()} braucht. Siehe GETBRIGHTNESS in der Klassendoku.
      */
-    //? if >=26.1 {
     private final CardinalLighting cardinalLighting;
-    //?} else {
-    /*/^* Vor 26.1: getShade(Richtung, schattiert) der Welt, beim Bauen fuer alle 12 Faelle kopiert. *^/
-    private final float[] schattierung = new float[12];
-    *///?}
 
     /**
      * The live world's lighting provider, captured once. Deliberate exception to "no live
@@ -290,15 +283,7 @@ public final class ColumnSnapshot implements BlockAndTintGetter
 
         /* 26.2: ClientLevel#effects() gibt es nicht mehr — die Dimensions-Sondereffekte sind
          * aufgeteilt worden, und die Würfel-Schattierung hängt jetzt direkt an der Welt. */
-        //? if >=26.1 {
         this.cardinalLighting = world.cardinalLighting();
-        //?} else {
-        /*for (net.minecraft.core.Direction richtung : net.minecraft.core.Direction.values())
-        {
-            this.schattierung[richtung.ordinal()] = world.getShade(richtung, true);
-            this.schattierung[6 + richtung.ordinal()] = world.getShade(richtung, false);
-        }
-        *///?}
         this.lightingProvider = world.getLightEngine();
 
         long micros = (System.nanoTime() - start) / 1000L;
@@ -572,19 +557,11 @@ public final class ColumnSnapshot implements BlockAndTintGetter
      * nicht mehr die Weltansicht, sondern der Aufrufer. Der Wert ist wie vorher rein: einmal beim
      * Bauen aus der Welt kopiert, keine Positionsdaten. Siehe GETBRIGHTNESS in der Klassendoku.</p>
      */
-    //? if >=26.1 {
     @Override
     public CardinalLighting cardinalLighting()
     {
         return this.cardinalLighting;
     }
-    //?} else {
-    /*@Override
-    public float getShade(net.minecraft.core.Direction richtung, boolean schattiert)
-    {
-        return this.schattierung[(schattiert ? 0 : 6) + richtung.ordinal()];
-    }
-    *///?}
 
     /**
      * {@inheritDoc}

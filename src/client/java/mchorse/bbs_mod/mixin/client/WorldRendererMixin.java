@@ -82,21 +82,13 @@ public class WorldRendererMixin
      * entities render, and the queue flushes right before the translucent terrain layer so the
      * blending sits under water/glass the way vanilla entities do. The RETURN hook is a safety
      * net for frames where the translucent layer never draws (e.g. a replaced terrain pipeline). */
-    //? if >=26.1 {
     @Inject(method = "render", at = @At("HEAD"))
-    //?} else {
-    /*@Inject(method = "renderLevel", at = @At("HEAD"))
-    *///?}
     public void onRenderWorldStart(CallbackInfo info)
     {
         MixinBruecke.rufe("WeltRendererLogik", "renderAnfang");
     }
 
-    //? if >=26.1 {
     @Inject(method = "render", at = @At("RETURN"))
-    //?} else {
-    /*@Inject(method = "renderLevel", at = @At("RETURN"))
-    *///?}
     public void onRenderWorldEnd(CallbackInfo info)
     {
         MixinBruecke.rufe("WeltRendererLogik", "renderEnde");
@@ -108,35 +100,15 @@ public class WorldRendererMixin
      * <p>⚠️ Render-Zustaende werden WIEDERVERWENDET -- deshalb wird der Wert KOPIERT (set),
      * nicht die Matrix als Referenz gehalten. Vanilla ueberschreibt sie im naechsten Bild.</p>
      */
-    //? if >=26.1 {
     @Inject(method = "render", at = @At("HEAD"))
     private void onSetupFrustum(com.mojang.blaze3d.resource.GraphicsResourceAllocator zuteiler,
-        //? if >=26.3 {
         boolean bloecke, CameraRenderState kamera,
         com.mojang.renderpearl.api.buffers.GpuBufferSlice nebel,
         org.joml.Vector4f nebelFarbe, boolean himmel, boolean drahtgitter, CallbackInfo info)
-        //?} else {
-        /*net.minecraft.client.DeltaTracker takt, boolean bloecke, CameraRenderState kamera,
-        org.joml.Matrix4fc projektion, com.mojang.blaze3d.buffers.GpuBufferSlice nebel,
-        org.joml.Vector4f nebelFarbe, boolean himmel, CallbackInfo info)
-        *///?}
     {
         MixinBruecke.rufe("WeltRendererLogik", "projektionStempeln",
             bloecke, kamera, nebel, nebelFarbe, himmel);
     }
-    //?} else {
-    /*/^* Vor 26.1 kommen Blickrotation und Projektion als eigene Matrizen in renderLevel
-     * (GameRenderer.renderLevel: Blick, Projektion, Culling-Projektion), nicht im Kamerazustand. *^/
-    @Inject(method = "renderLevel", at = @At("HEAD"))
-    private void onSetupFrustum(com.mojang.blaze3d.resource.GraphicsResourceAllocator zuteiler,
-        net.minecraft.client.DeltaTracker takt, boolean bloecke, net.minecraft.client.Camera kamera,
-        org.joml.Matrix4f blick, org.joml.Matrix4f projektion, org.joml.Matrix4f culling,
-        com.mojang.blaze3d.buffers.GpuBufferSlice nebel, org.joml.Vector4f nebelFarbe, boolean himmel, CallbackInfo info)
-    {
-        MixinBruecke.rufe("WeltRendererLogik", "projektionStempeln",
-            bloecke, projektion, blick, nebel, nebelFarbe, himmel);
-    }
-    *///?}
 
     @Inject(at = @At("RETURN"), method = "resize")
     private void onResized(CallbackInfo info)

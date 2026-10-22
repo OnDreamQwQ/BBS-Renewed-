@@ -22,16 +22,15 @@ public final class BbsNativeGeometry
         private static final java.lang.reflect.Field PASS = pass();
         private static final java.lang.reflect.Field PARTICLE_OWNER = field(ParticleDraw.class, "owner", PackChain.class);
         private static final java.lang.reflect.Field PACK_VALUES = field(PackChain.class, "values", PackValues.class);
-        private static final java.lang.reflect.Field ENTITY_READ = field(EntityDraw.class, "read", boolean.class);
         private static java.lang.reflect.Field field(Class<?> owner, String name, Class<?> type)
         {
             try
             {
                 java.lang.reflect.Field field = owner.getDeclaredField(name);
-                if (field.getType() != type) throw new IllegalStateException("Vitrail geometry field ABI changed: " + name);
+                if (field.getType() != type) throw new IllegalStateException("Vitrail particle view ABI changed");
                 field.setAccessible(true); return field;
             }
-            catch (ReflectiveOperationException error) { throw new IllegalStateException("Vitrail geometry field ABI changed: " + name, error); }
+            catch (ReflectiveOperationException error) { throw new IllegalStateException("Vitrail particle view ABI changed", error); }
         }
         private static java.lang.reflect.Field pass()
         {
@@ -47,16 +46,6 @@ public final class BbsNativeGeometry
     }
 
     private BbsNativeGeometry() {}
-
-    /** The entity family's asynchronous read can lag behind an already drawable chain. */
-    public static boolean entitiesReady()
-    {
-        if (!EntityDraw.wanted() || !PackChain.drawingPack() || PackChain.warming()) return false;
-        EntityDraw entities = PackChain.entities();
-        if (entities == null) return false;
-        try { return Fields.ENTITY_READ.getBoolean(entities); }
-        catch (IllegalAccessException error) { throw new IllegalStateException("Cannot read actual pack entity readiness", error); }
-    }
 
     public static org.joml.Matrix4f particleView()
     {

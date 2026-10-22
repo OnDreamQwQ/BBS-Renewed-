@@ -41,18 +41,8 @@ import java.nio.ByteBuffer;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicLong;
 
-//? if >=26.3 {
 import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLVideo;
-//?} else {
-/*import static org.lwjgl.glfw.GLFW.GLFW_FALSE;
-import static org.lwjgl.glfw.GLFW.GLFW_VISIBLE;
-import static org.lwjgl.glfw.GLFW.glfwCreateWindow;
-import static org.lwjgl.glfw.GLFW.glfwDefaultWindowHints;
-import static org.lwjgl.glfw.GLFW.glfwDestroyWindow;
-import static org.lwjgl.glfw.GLFW.glfwMakeContextCurrent;
-import static org.lwjgl.glfw.GLFW.glfwWindowHint;
-*///?}
 import static org.lwjgl.system.MemoryUtil.NULL;
 
 public final class BBSUploadThread implements IFeatureDebugger
@@ -77,9 +67,7 @@ public final class BBSUploadThread implements IFeatureDebugger
     private static volatile boolean initialized = false;
 
     private static volatile long uploadWindow = NULL;
-    //? if >=26.3 {
     private static volatile long uploadContext = NULL;
-    //?}
     private static volatile Thread workerThread;
     private static volatile boolean running = false;
 
@@ -129,7 +117,6 @@ public final class BBSUploadThread implements IFeatureDebugger
         }
         try
         {
-            //? if >=26.3 {
             long mainContext = SDLVideo.SDL_GL_GetCurrentContext();
 
             if (mainContext == NULL)
@@ -139,22 +126,11 @@ public final class BBSUploadThread implements IFeatureDebugger
 
             uploadWindow = SDLVideo.SDL_CreateWindow("BBSTools-Upload", 64, 48,
                 SDLVideo.SDL_WINDOW_OPENGL | SDLVideo.SDL_WINDOW_HIDDEN);
-            //?} else {
-            /*glfwDefaultWindowHints();
-            glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-            uploadWindow = glfwCreateWindow(64, 48, "BBSTools-Upload",
-                NULL, mainWindowHandle);
-            *///?}
             if (uploadWindow == NULL)
             {
-                //? if >=26.3 {
                 LOG.warn("SDL_CreateWindow(shared) failed: {}", SDLError.SDL_GetError());
-                //?} else {
-                /*LOG.warn("glfwCreateWindow(shared) returned NULL — upload thread disabled");
-                *///?}
                 ENABLED = false;
                 return false;
-            //? if >=26.3 {
             }
             try
             {
@@ -178,24 +154,18 @@ public final class BBSUploadThread implements IFeatureDebugger
                 {
                     throw new IllegalStateException("Cannot restore Minecraft OpenGL context: " + SDLError.SDL_GetError());
                 }
-            //?}
             }
             running = true;
             workerThread = new Thread(BBSUploadThread::workerLoop, "BBSTools-Upload");
             workerThread.setDaemon(true);
             workerThread.start();
             initialized = true;
-            //? if >=26.3 {
             LOG.info("BBSTools-Upload thread up — hidden shared SDL window=0x{} (64x48), ENABLED={}, os.windows={}",
-            //?} else {
-            /*LOG.info("BBSTools-Upload thread up — hidden shared GLFW window=0x{} (64x48), ENABLED={}, os.windows={}",
-            *///?}
                 Long.toHexString(uploadWindow), ENABLED, OS_IS_WINDOWS);
             return true;
         }
         catch (Throwable t)
         {
-            //? if >=26.3 {
             if (uploadContext != NULL)
             {
                 SDLVideo.SDL_GL_DestroyContext(uploadContext);
@@ -207,7 +177,6 @@ public final class BBSUploadThread implements IFeatureDebugger
                 SDLVideo.SDL_DestroyWindow(uploadWindow);
                 uploadWindow = NULL;
             }
-            //?}
             LOG.warn("BBSUploadThread init failed — falling back to inline upload: {}", t.toString(), t);
             ENABLED = false;
             return false;
@@ -264,14 +233,10 @@ public final class BBSUploadThread implements IFeatureDebugger
     {
         try
         {
-            //? if >=26.3 {
             if (!SDLVideo.SDL_GL_MakeCurrent(uploadWindow, uploadContext))
             {
                 throw new IllegalStateException(SDLError.SDL_GetError());
             }
-            //?} else {
-            /*glfwMakeContextCurrent(uploadWindow);
-            *///?}
             /* GLCapabilities must be created per-thread for LWJGL's GL
              *  bindings to function. The shared object list is fine, but
              *  the per-thread function-pointer table is not — without
@@ -342,14 +307,8 @@ public final class BBSUploadThread implements IFeatureDebugger
         /* Clean shutdown path. */
         try
         {
-            //? if >=26.3 {
             if (!SDLVideo.SDL_GL_MakeCurrent(uploadWindow, NULL))
-            //?} else {
-            /*glfwMakeContextCurrent(NULL);
-            if (uploadWindow != NULL)
-            *///?}
             {
-                //? if >=26.3 {
                 throw new IllegalStateException(SDLError.SDL_GetError());
             }
 
@@ -357,15 +316,8 @@ public final class BBSUploadThread implements IFeatureDebugger
                 SDLVideo.SDL_GL_DestroyContext(uploadContext);
                 SDLVideo.SDL_DestroyWindow(uploadWindow);
                 uploadContext = NULL;
-                //?} else {
-                /*glfwDestroyWindow(uploadWindow);
-                *///?}
                 uploadWindow = NULL;
-            //? if >=26.3 {
             });
-            //?} else {
-            /*}
-            *///?}
         }
         catch (Throwable t)
         {
@@ -380,11 +332,7 @@ public final class BBSUploadThread implements IFeatureDebugger
     {
         try
         {
-            //? if >=26.3 {
             Class<?> mc = Class.forName("net.minecraft.client.Minecraft");
-            //?} else {
-            /*Class<?> mc = Class.forName("net.minecraft.client.MinecraftClient");
-            *///?}
             Object instance = mc.getMethod("getInstance").invoke(null);
             mc.getMethod("execute", Runnable.class).invoke(instance, r);
         }

@@ -12,7 +12,6 @@ public record VitrailDeviceLimits(long texelAlignment, long maximumTexels,
 {
     public static VitrailDeviceLimits read()
     {
-        //? if >=26.1 {
         try (MemoryStack stack = MemoryStack.stackPush())
         {
             var physical = GpuBackend.vulkanDevice().vkDevice().getPhysicalDevice();
@@ -30,8 +29,5 @@ public record VitrailDeviceLimits(long texelAlignment, long maximumTexels,
                 Integer.toUnsignedLong(limits.maxTexelBufferElements()), limits.minUniformBufferOffsetAlignment(),
                 Integer.toUnsignedLong(limits.maxUniformBufferRange()));
         }
-        //?} else {
-        /*throw new IllegalStateException("Vitrail runs on Vulkan, which Minecraft has only from 26.1 on");
-        *///?}
     }
 }

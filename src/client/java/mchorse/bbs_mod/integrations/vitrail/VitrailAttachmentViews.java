@@ -37,16 +37,7 @@ public final class VitrailAttachmentViews
             if (colors == null) colors = new java.util.ArrayList<>(descriptor.colorAttachments());
             colors.set(index, new RenderPassDescriptor.Attachment<>(base, original.clearValue()));
         }
-        //? if >=26.3 {
         return colors == null ? descriptor : new RenderPassDescriptor(descriptor.label(),
             java.util.Collections.unmodifiableList(colors), descriptor.depthAttachment(), descriptor.renderArea());
-        //?} else {
-        /*if (colors == null) return descriptor;
-        RenderPassDescriptor copy = RenderPassDescriptor.builder(descriptor.label());
-        copy.colorAttachments = java.util.Collections.unmodifiableList(colors);
-        copy.depthAttachment = descriptor.depthAttachment;
-        copy.renderArea = descriptor.renderArea;
-        return copy;
-        *///?}
     }
 }

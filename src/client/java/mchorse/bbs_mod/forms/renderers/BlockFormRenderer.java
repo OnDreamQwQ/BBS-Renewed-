@@ -93,6 +93,11 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     @Override
     protected void render3D(FormRenderingContext context)
     {
+        if (context.isPicking())
+        {
+            mchorse.bbs_mod.forms.renderers.utils.BlockPickMesh.draw(this.form, context);
+            return;
+        }
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         int light = context.light;
 

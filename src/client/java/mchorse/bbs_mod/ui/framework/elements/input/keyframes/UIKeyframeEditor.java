@@ -374,6 +374,11 @@ public class UIKeyframeEditor extends UIElement
         }
 
         this.view.applyState(state);
+        if (data.has("bones") && this.editor instanceof UIPoseKeyframeFactory pose)
+        {
+            pose.poseEditor.selectBones(DataStorageUtils.stringListFromData(data.get("bones")).stream()
+                .filter(pose.poseEditor::hasBone).toList());
+        }
     }
 
     @Override
@@ -391,5 +396,7 @@ public class UIKeyframeEditor extends UIElement
 
         data.put("extra", keyframeState.extra);
         data.put("selection", selection);
+        if (this.editor instanceof UIPoseKeyframeFactory pose)
+            data.put("bones", DataStorageUtils.stringListToData(pose.poseEditor.groups.list.getCurrent()));
     }
 }

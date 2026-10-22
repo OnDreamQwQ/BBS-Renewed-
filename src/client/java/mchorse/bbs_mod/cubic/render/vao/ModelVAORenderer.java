@@ -420,7 +420,8 @@ public class ModelVAORenderer
                 com.mojang.renderpearl.api.textures.GpuSampler glatt = RenderSystem.getSamplerCache()
                     .getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.LINEAR);
 
-                durchgang.setUniform("Sampler1", spielZeichner.overlayTexture().getTextureView(), glatt);
+                /* Vanilla's overlay plus the forms' overlay colors (FormUeberlagerung); read by texelFetch, so unfiltered */
+                durchgang.setUniform("Sampler1", mchorse.bbs_mod.forms.renderers.utils.FormUeberlagerung.view(), glatt);
                 durchgang.setUniform("Sampler2", spielZeichner.lightmap(), glatt);
             }
 

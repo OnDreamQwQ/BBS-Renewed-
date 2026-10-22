@@ -44,11 +44,7 @@ public abstract class EditorModeMobRenderSkipMixin
 {
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
     private void bbstools$skipMobRenderInEditorMode(Entity entity, Frustum frustum,
-                                                     //? if >=26.3 {
                                                      double x, double y, double z, float partialTick,
-                                                     //?} else {
-                                                     /*double x, double y, double z,
-                                                     *///?}
                                                      CallbackInfoReturnable<Boolean> cir)
     {
         if (MixinBruecke.rufeUndAbbrechen("EditorModeMobRenderSkipLogik", "ueberspringen", entity))

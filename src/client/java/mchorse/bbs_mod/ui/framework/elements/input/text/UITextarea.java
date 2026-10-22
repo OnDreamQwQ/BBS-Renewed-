@@ -1343,7 +1343,7 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
     @Override
     public void render(UIContext context)
     {
-        if (this.isEnabled() && (this.focused || this.area.isInside(context)))
+        if (this.isEnabled() && this.area.isInside(context))
         {
             context.requestCursor(Window.CURSOR_TEXT);
         }

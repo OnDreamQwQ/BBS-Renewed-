@@ -184,7 +184,6 @@ public final class FormSammler
 
         try
         {
-            //? if >=26.3 {
             FeatureRenderDispatcher dispatcher = Minecraft.getInstance().gameRenderer.featureRenderDispatcher();
             RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
             GpuTextureView color = Zeichenziel.eigenes() ? Zeichenziel.farbe()
@@ -204,9 +203,6 @@ public final class FormSammler
                 RenderSystem.bindDefaultUniforms(pass);
                 FeatureRenderDispatcher.renderAllFeatures(pass, frame);
             }
-            //?} else {
-            /*Minecraft.getInstance().gameRenderer.featureRenderDispatcher().renderAllFeatures(eigener);
-            *///?}
         }
         finally
         {
@@ -251,6 +247,24 @@ public final class FormSammler
         {
             e.printStackTrace();
         }
+    }
+
+    /**
+     * For passes outside the world pass that must not draw submissions, e.g. picking in the GUI pass: item, block,
+     * mob and label forms reach for {@link #pflicht()} and threw "Kein Sammler angemeldet" (measured 2026-10-19,
+     * Alt-picking a model with an item attachment). Vanilla pipelines would write colors, not pick indices, into
+     * the stencil buffer anyway, so the submissions are discarded. Inside a world pass nothing changes.
+     */
+    public static void mitWegwerfSammler(Runnable zeichnen)
+    {
+        if (aktiv != null)
+        {
+            zeichnen.run();
+
+            return;
+        }
+
+        mitSammler(new SubmitNodeStorage(), zeichnen);
     }
 
     public static SubmitNodeCollector pflicht()

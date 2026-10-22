@@ -32,7 +32,7 @@ public final class RenderThread
 	 */
 	public static String submit(Callable<String> job)
 	{
-		FutureTask<String> task = new FutureTask<>(job);
+		FutureTask<String> task = new FutureTask<>(mchorse.bbs_mod.arbeitsplatz.ArbeitsplatzAnfrage.binden(job));
 		QUEUE.add(task);
 
 		try

@@ -158,7 +158,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             return null;
         }
 
-        Supplier<UIForm> supplier = panels.get(form.getClass());
+        Supplier<UIForm> supplier = (Supplier<UIForm>) mchorse.bbs_mod.client.AddonRegister.nachKlasse((java.util.Map) panels, form.getClass());
 
         return supplier == null ? null : supplier.get();
     }

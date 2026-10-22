@@ -46,14 +46,8 @@ public final class VitrailRetainedMesh
             .writeTransform(modelView, new Vector4f(1F, 1F, 1F, 1F));
         ScissorState scissor = new ScissorState();
         if (area != null) scissor.enable(area.x(), area.y(), area.width(), area.height());
-        //? if >=26.3 {
         PreparedRenderType prepared = new PreparedRenderType("bbs-vitrail-retained", VitrailRetainedAlpha.forOriginal(pipeline), null,
             transforms, scissor, List.of(new PreparedRenderType.Texture("Sampler0", texture.view(), texture.sampler())));
-        //?} else {
-        /*PreparedRenderType prepared = new PreparedRenderType(VitrailRetainedAlpha.forOriginal(pipeline),
-            net.minecraft.client.renderer.rendertype.OutputTarget.MAIN_TARGET,
-            transforms, scissor, List.of(new PreparedRenderType.Texture("Sampler0", texture.view(), texture.sampler())));
-        *///?}
         VitrailRetainedAlpha.recording(texture);
         try
         {

@@ -4,12 +4,12 @@ import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
-//? if >=26.3 {
 import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
-//?}
 import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
@@ -26,6 +26,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
@@ -192,12 +193,12 @@ public class TrackerClientClip extends TrackerClip
 
     public static boolean shouldRenderHand()
     {
-        return renderHand || handShowProgress > 0.01F;
+        return mchorse.bbs_mod.actions.types.PlayerActionState.hand(currentEntity, currentTickDelta, renderHand || handShowProgress > 0.01F);
     }
 
     public static boolean shouldRenderHud()
     {
-        return renderHud || hudShowProgress > 0.01F;
+        return mchorse.bbs_mod.actions.types.PlayerActionState.hud(currentEntity, currentTickDelta, renderHud || hudShowProgress > 0.01F);
     }
 
     private static void advanceShowTransitions()
@@ -229,21 +230,16 @@ public class TrackerClientClip extends TrackerClip
 
     public static void applyBob(PoseStack matrices, float tickDelta)
     {
-        float h = lastBobAmount + (bobAmount - lastBobAmount) * tickDelta;
-        if (h < 0.002F) return;
+        float h = RecordedViewCamera.bob(tickDelta, lastBobAmount + (bobAmount - lastBobAmount) * tickDelta);
+        if (h < 0.002F && !RecordedViewCamera.active()) return;
 
         float f = walkDistance - lastWalkDistance;
-        float g = -(walkDistance + f * tickDelta);
+        float g = RecordedViewCamera.walk(tickDelta, -(walkDistance + f * tickDelta));
 
-        matrices.translate(
-            (float) (Math.sin((double) g * Math.PI) * (double) h * 0.5),
-            (float) (-Math.abs(Math.cos((double) g * Math.PI) * (double) h)),
-            0F
-        );
-        matrices.rotate(Axis.ZP.rotationDegrees(
-            (float) (Math.sin((double) g * Math.PI) * (double) h * 3D)));
-        matrices.rotate(Axis.XP.rotationDegrees(
-            (float) (Math.abs(Math.cos((double) g * Math.PI - 0.2D) * (double) h) * 5D)));
+        float phase = g * (float) Math.PI;
+        matrices.translate(net.minecraft.util.Mth.sin(phase) * h * .5F, -Math.abs(net.minecraft.util.Mth.cos(phase) * h), 0F);
+        matrices.rotateDegrees(Axis.ZP, net.minecraft.util.Mth.sin(phase) * h * 3F);
+        matrices.rotateDegrees(Axis.XP, Math.abs(net.minecraft.util.Mth.cos(phase - .2F) * h) * 5F);
     }
 
     public static void updateBob(float prevX, float prevZ, float curX, float curZ, int tick)
@@ -449,8 +445,7 @@ public class TrackerClientClip extends TrackerClip
     {
         if (handStateSwapped) throw new IllegalStateException("Tracked hand extraction scopes cannot overlap");
         updateEquipProgress();
-        handExtraction = TrackedHandExtraction.open(currentEntity, entityEquipMain * handShowProgress, entityPrevEquipMain
-            * prevHandShowProgress, entityEquipOff * handShowProgress, entityPrevEquipOff * prevHandShowProgress, currentTickDelta);
+        handExtraction = TrackedHandExtraction.open(currentEntity);
         handStateSwapped = true;
     }
 
@@ -626,7 +621,6 @@ public class TrackerClientClip extends TrackerClip
         restoreHandState();
     }
 
-    //? if >=26.3 {
     public static void applyExtractedHandState(PlayerRenderState state)
     {
         if (!state.hasPlayer || state.avatarRenderState == null)
@@ -641,26 +635,21 @@ public class TrackerClientClip extends TrackerClip
         hands.oldOffHandHeight = entityPrevEquipOff * prevHandShowProgress;
 
         float entitySwing = currentEntity.getHandSwingProgress(currentTickDelta);
-        state.avatarRenderState.swingAnimation = Math.max(state.avatarRenderState.swingAnimation, entitySwing);
+        state.avatarRenderState.swingAnimation = entitySwing;
 
-        if (entitySwing > 0F)
+        LivingEntity.SwingDescription swing = currentEntity instanceof MCEntity mcEntity
+            && mcEntity.getMcEntity() instanceof LivingEntity living ? living.getCurrentSwing() : null;
+
+        if (swing == null)
         {
-            LivingEntity.SwingDescription swing = currentEntity instanceof MCEntity mcEntity
-                && mcEntity.getMcEntity() instanceof LivingEntity living ? living.getCurrentSwing() : null;
-
-            if (swing == null)
-            {
-                swing = new LivingEntity.SwingDescription(InteractionHand.MAIN_HAND,
-                    SwingAnimation.DEFAULT, SwingAnimation.DEFAULT.duration());
-            }
-
-            state.avatarRenderState.currentSwing = swing;
-            hands.attackHand = swing.hand();
+            swing = new LivingEntity.SwingDescription(InteractionHand.MAIN_HAND,
+                SwingAnimation.DEFAULT, SwingAnimation.DEFAULT.duration());
         }
 
+        state.avatarRenderState.currentSwing = mchorse.bbs_mod.actions.types.PlayerActionState.swingDescription(currentEntity, currentTickDelta, swing);
+        hands.attackHand = state.avatarRenderState.currentSwing.hand();
         Minecraft.getInstance().gameRenderer.gameRenderState().optionsRenderState.cameraType = CameraType.FIRST_PERSON;
     }
-    //?}
 
     public static void beginLevelRendering()
     {
@@ -679,6 +668,7 @@ public class TrackerClientClip extends TrackerClip
         if (levelRenderingActive) return;
 
         advanceShowTransitions();
+        Minecraft mc = Minecraft.getInstance();
         savedHudHiddenForLevel = mchorse.bbs_mod.client.HudSichtbarkeit.istVersteckt();
 
         if (handNeeded)
@@ -695,6 +685,7 @@ public class TrackerClientClip extends TrackerClip
         levelRenderingActive = false;
 
 
+        Minecraft mc = Minecraft.getInstance();
         mchorse.bbs_mod.client.HudSichtbarkeit.verstecken(shouldRenderHud() ? false : savedHudHiddenForLevel);
     }
 
@@ -702,13 +693,14 @@ public class TrackerClientClip extends TrackerClip
     {
         if (!shouldRenderHand()) return;
 
+        Minecraft mc = Minecraft.getInstance();
         if (!levelRenderingActive)
         {
             savedHudHidden = mchorse.bbs_mod.client.HudSichtbarkeit.istVersteckt();
             mchorse.bbs_mod.client.HudSichtbarkeit.verstecken(false);
         }
 
-        float smoothed = lastSprintFovFactor + (sprintFovFactor - lastSprintFovFactor) * currentTickDelta;
+        float smoothed = RecordedViewCamera.active() ? 1F : lastSprintFovFactor + (sprintFovFactor - lastSprintFovFactor) * currentTickDelta;
         if (Math.abs(smoothed - 1F) < 0.001F)
         {
             handProjectionSwapped = false;
@@ -1016,42 +1008,7 @@ public class TrackerClientClip extends TrackerClip
 
         if (entity == null) return;
 
-        /* Hand-anchor mode: when showHand is on and no group is set, anchor camera to entity head.
-         *
-         * MERGE fsgh/2.5: dieser zweig kehrt VOR underneath/evaluated zurueck, also bleibt
-         * isEvaluated() hier false. Gewollt: das neue editClip rechnet eine geflogene kamera
-         * ueber den KNOCHEN-frame zurueck, den es im hand-anchor-modus gar nicht gibt
-         * (TrackerFrame.resolve gibt bei leerer gruppe null). Es passiert also nichts,
-         * statt falsche werte in offset/winkel zu schreiben. */
-        if (this.showHand.get())
-        {
-            String grp = this.group.get();
-            boolean hasGroup = grp != null && !grp.isEmpty();
-
-            if (!hasGroup)
-            {
-                float t = context.transition;
-                double eyeX = Lerps.lerp(entity.getPrevX(), entity.getX(), (double) t);
-                double eyeY = Lerps.lerp(entity.getPrevY(), entity.getY(), (double) t) + entity.getEyeHeight();
-                double eyeZ = Lerps.lerp(entity.getPrevZ(), entity.getZ(), (double) t);
-                float headYaw = Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), t);
-                float pitch = Lerps.lerp(entity.getPrevPitch(), entity.getPitch(), t);
-
-                double ox = this.offset.get().x;
-                double oy = this.offset.get().y;
-                double oz = this.offset.get().z;
-                float yawRad = (float) Math.toRadians(headYaw);
-
-                position.point.x = eyeX + (ox * Math.cos(yawRad) - oz * Math.sin(yawRad));
-                position.point.y = eyeY + oy;
-                position.point.z = eyeZ + (ox * Math.sin(yawRad) + oz * Math.cos(yawRad));
-                position.angle.yaw = headYaw + 180F + (float) this.angle.get().y;
-                position.angle.pitch = pitch + (float) this.angle.get().x;
-                position.angle.roll = (float) this.angle.get().z;
-                position.angle.fov = this.fov.get();
-                return;
-            }
-        }
+        if (TrackerFrame.headAnchor(this, context, entity, position)) return;
 
         if (!context.applyUnderneath(this.tick.get(), 0F, this.position))
         {

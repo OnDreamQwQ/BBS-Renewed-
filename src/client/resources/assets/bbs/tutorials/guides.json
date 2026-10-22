@@ -52,6 +52,7 @@
     }
   ],
   "shorts": [
+    {"id": "interface_tour", "title": "A tour of the new interface", "length": 93, "where": "Top bar, film editor, Help", "text": "Where everything went, if you come from BBS or BBS FS."},
     {"id": "recording_guide", "title": "Recording guide", "length": 29, "where": "Viewport › Guide tab", "text": "Marks where and when each actor starts, so every take lines up.", "show": "guide_tab"},
     {"id": "voice_over", "title": "Voice-over", "length": 42, "where": "Timeline bar › Microphone", "text": "Record your voice onto the film's timeline, with the film itself muted while you speak.", "show": "mic"},
     {"id": "resolve_tab", "title": "DaVinci Resolve tab", "length": 44, "where": "Top bar › Resolve, with BBS Link", "text": "Opens DaVinci Resolve inside BBS and keeps both timelines in step.", "show": "resolve_tab"},

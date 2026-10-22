@@ -14,11 +14,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.AnimationPart;
-import mchorse.bbs_mod.cubic.ik.IKControl;
-import mchorse.bbs_mod.cubic.ik.IKControls;
-import mchorse.bbs_mod.cubic.ik.ModelIKConfig;
-import mchorse.bbs_mod.cubic.ik.ModelIKIO;
-import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsConfig;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsIO;
 import mchorse.bbs_mod.cubic.physics.PhysicsControl;
@@ -105,10 +100,9 @@ public class UIReplaysEditorUtils
 
     public static <T> Keyframe<T> ensureKeyframe(UIKeyframeSheet sheet, float tick)
     {
-        if (sheet == null)
-        {
-            return null;
-        }
+        if (sheet == null) return null;
+
+        tick = sheet.channel.getSourceTick(tick); /* inside a keyframe loop: the source pass's key */
 
         for (Keyframe<T> keyframe : (List<Keyframe<T>>) sheet.channel.getKeyframes())
         {
@@ -141,7 +135,7 @@ public class UIReplaysEditorUtils
             value = (T) sheet.channel.getFactory().createEmpty();
         }
 
-        int index = sheet.channel.insert(tick, value);
+        int index = mchorse.bbs_mod.ui.film.GestenKeys.einfuegen(sheet, tick, value); /* a cancelled gesture takes it back */
         Keyframe<T> keyframe = (Keyframe<T>) sheet.channel.get(index);
 
         if (template != null && template != keyframe)
@@ -173,7 +167,7 @@ public class UIReplaysEditorUtils
         }
     }
 
-    public static <T> void forEachRecordedKeyframe(UIKeyframes editor, Keyframe<?> keyframe, int tick, Consumer<Keyframe<T>> consumer)
+    public static <T> void forEachRecordedKeyframe(UIKeyframes editor, Keyframe<?> keyframe, float tick, Consumer<Keyframe<T>> consumer)
     {
         if (editor == null || keyframe == null)
         {
@@ -264,135 +258,11 @@ public class UIReplaysEditorUtils
         }
     }
 
-    public static void addIKTargetSheets(ModelForm modelForm, FormProperties properties, List<UIKeyframeSheet> out)
-    {
-        addIKTargetSheets(modelForm, properties, out, null);
-    }
-
-    public static void addIKTargetSheets(ModelForm modelForm, FormProperties properties, List<UIKeyframeSheet> out, Map<String, Integer> depthBySheetId)
-    {
-        ModelInstance model = ModelFormRenderer.getModel(modelForm);
-
-        if (model == null)
-        {
-            return;
-        }
-
-        model.form = modelForm;
-        List<String> controllers = ModelIKRuntime.getControllers(model);
-        String path = FormUtils.getPath(modelForm);
-
-        for (String controller : controllers)
-        {
-            if (controller == null || controller.isEmpty())
-            {
-                continue;
-            }
-
-            String id = PerLimbService.toIKTargetKey(path, controller);
-            String title = path.isEmpty() ? "ik/" + controller : path + "/ik/" + controller;
-
-            addTargetSheet(out, properties, modelForm, id, title, Colors.CYAN, null);
-        }
-    }
-
-    /**
-     * One IK-controls track per form (only if it has enabled chains): a single
-     * keyframe sheet whose value holds the per-chain scalars (weight, softness,
-     * pole, enabled), layered over the form's IK config at playback — mirrors the
-     * single pose track. It is not a form property, so it carries its owning form
-     * for the editor to list chains.
-     */
-    public static void addIKControlSheet(ModelForm modelForm, FormProperties properties, List<UIKeyframeSheet> out)
-    {
-        ModelInstance model = ModelFormRenderer.getModel(modelForm);
-
-        if (model == null)
-        {
-            return;
-        }
-
-        model.form = modelForm;
-
-        if (ModelIKRuntime.getControllers(model).isEmpty())
-        {
-            return;
-        }
-
-        String path = FormUtils.getPath(modelForm);
-        String id = FormControlKeys.toIKControlKey(path);
-        String title = path.isEmpty() ? "ik" : path + "/ik";
-
-        KeyframeChannel channel = properties.registerChannel(id, KeyframeFactories.IK);
-
-        out.add(new UIKeyframeSheet(id, IKey.constant(title), Colors.YELLOW, false, channel, null)
-            .icon(Icons.LIMB).form(modelForm).seed(() -> buildIKControls(modelForm)));
-    }
-
-    /** A fully populated IK-controls value seeded from the form's IK config (one entry per enabled chain), so a fresh keyframe matches what the editor shows instead of an empty container that drifts to defaults. */
-    private static IKControls buildIKControls(ModelForm modelForm)
-    {
-        IKControls controls = new IKControls();
-
-        if (modelForm.ik.get() instanceof MapType map)
-        {
-            ModelIKConfig config = ModelIKIO.fromData(map);
-
-            if (config != null && config.chains() != null)
-            {
-                for (ModelIKConfig.Chain chain : config.chains())
-                {
-                    if (chain == null || !chain.enabled() || chain.tip() == null || chain.tip().isEmpty())
-                    {
-                        continue;
-                    }
-
-                    IKControl control = controls.get(chain.tip());
-
-                    control.weight = chain.weight();
-                    control.softness = chain.softness();
-                    control.poleAngle = chain.poleAngle();
-                    control.pole = chain.pole();
-                    control.enabled = chain.enabled();
-                }
-            }
-        }
-
-        return controls;
-    }
-
-    public static void addPoleTargetSheets(ModelForm modelForm, FormProperties properties, List<UIKeyframeSheet> out)
-    {
-        ModelInstance model = ModelFormRenderer.getModel(modelForm);
-
-        if (model == null)
-        {
-            return;
-        }
-
-        model.form = modelForm;
-        List<String> controllers = ModelIKRuntime.getPoleControllers(model);
-        String path = FormUtils.getPath(modelForm);
-
-        for (String controller : controllers)
-        {
-            if (controller == null || controller.isEmpty())
-            {
-                continue;
-            }
-
-            String id = PerLimbService.toPoleTargetKey(path, controller);
-            String title = path.isEmpty() ? "pole/" + controller : path + "/pole/" + controller;
-
-            addTargetSheet(out, properties, modelForm, id, title, Colors.ORANGE, null);
-        }
-    }
-
     /**
      * One physics-controls track per form (only if it has physics chains): a single
      * keyframe sheet whose value holds the per-chain scalars (weight, gravity,
      * damping, stiffness, enabled), keyed by root bone and layered over the form's
-     * physics config at playback — mirrors {@link #addIKControlSheet}. It is not a
+     * physics config at playback — mirrors the single pose track. It is not a
      * form property, so it carries its owning form for the editor to list chains.
      */
     public static void addPhysicsControlSheet(ModelForm modelForm, FormProperties properties, List<UIKeyframeSheet> out)
@@ -419,7 +289,7 @@ public class UIReplaysEditorUtils
             .icon(Icons.DROP).form(modelForm).seed(() -> buildPhysicsControls(modelForm)));
     }
 
-    /** A fully populated physics-controls value seeded from the form's physics config (one entry per chain root), mirroring {@link #buildIKControls}. */
+    /** A fully populated physics-controls value seeded from the form's physics config (one entry per chain root), like a fresh pose keyframe. */
     private static PhysicsControls buildPhysicsControls(ModelForm modelForm)
     {
         PhysicsControls controls = new PhysicsControls();
@@ -629,9 +499,6 @@ public class UIReplaysEditorUtils
             addWindControlSheet(modelForm, properties, sheets);
             addPhysicsTargetSheets(modelForm, properties, sheets);
             addBoneTrackSheets(modelForm, properties, sheets);
-            addIKControlSheet(modelForm, properties, sheets);
-            addIKTargetSheets(modelForm, properties, sheets);
-            addPoleTargetSheets(modelForm, properties, sheets);
         }
 
         return sheets;
@@ -1080,9 +947,9 @@ public class UIReplaysEditorUtils
 
         List<String> bones = new ArrayList<>(model.model.getGroupKeysInHierarchyOrder());
 
-        bones.removeIf((bone) -> PoseBones.isHidden(model.getDisabledBones(), bone));
-
         List<Keyframe<Pose>> selectedKeyframes = (List<Keyframe<Pose>>) (List<?>) poseSheet.selection.getSelected();
+        /* Hidden bones out, and bones no selected pose moves (they got rest keys only; BBS FS 1475048b2) */
+        bones.removeIf((bone) -> PoseBones.isHidden(model.getDisabledBones(), bone) || selectedKeyframes.stream().noneMatch((k) -> k.getValue() != null && k.getValue().transforms.get(bone) != null && !k.getValue().transforms.get(bone).isDefault()));
 
         if (selectedKeyframes.isEmpty())
         {
@@ -1120,38 +987,6 @@ public class UIReplaysEditorUtils
         }
     }
 
-    public static void clearIKTracks(Replay replay, ModelForm modelForm)
-    {
-        if (replay == null || modelForm == null)
-        {
-            return;
-        }
-
-        ModelInstance model = ModelFormRenderer.getModel(modelForm);
-
-        if (model == null)
-        {
-            return;
-        }
-
-        List<String> controllers = ModelIKRuntime.getControllers(model);
-        List<String> poleControllers = ModelIKRuntime.getPoleControllers(model);
-        String path = FormUtils.getPath(modelForm);
-
-        BaseValue.edit(replay.properties, (props) ->
-        {
-            for (String controller : controllers)
-            {
-                removeChannel(props, PerLimbService.toIKTargetKey(path, controller));
-            }
-
-            for (String controller : poleControllers)
-            {
-                removeChannel(props, PerLimbService.toPoleTargetKey(path, controller));
-            }
-        });
-    }
-
     private static void removeChannel(FormProperties props, String id)
     {
         KeyframeChannel channel = props.properties.get(id);
@@ -1183,10 +1018,10 @@ public class UIReplaysEditorUtils
         boolean select = context.mouseButton == 0 || (context.mouseButton == 2 && Window.isCtrlPressed());
         boolean insert = context.mouseButton == 1;
 
-        if (!select && !insert)
-        {
-            return false;
-        }
+        if (!select && !insert) return false;
+
+        /* A bone picked in the viewport: the timeline leaves the camera clips for the dope sheet (ZeitleisteZweig.posieren) */
+        if (select && pair.b != null && !pair.b.isEmpty()) mchorse.bbs_mod.ui.film.ZeitleisteZweig.posieren(mchorse.bbs_mod.BBSModClient.getDashboard().getPanels().getPanel(mchorse.bbs_mod.ui.film.UIFilmPanel.class));
 
         /* Shift keeps the hierarchy menu; Ctrl now falls straight through to the pick,
          * where the modifier turns the selection additive (multi-bone). */

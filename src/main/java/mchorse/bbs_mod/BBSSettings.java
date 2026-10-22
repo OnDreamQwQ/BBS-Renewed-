@@ -66,13 +66,11 @@ public class BBSSettings {
 	public static ValueBoolean gizmos;
 	public static ValueBoolean defaultLocalTransform;
 	public static ValueInt transformSpace;
-	public static ValueBoolean transformHotkeys3dRay;
+	public static ValueBoolean transformHotkeys3dRay, simpleKeyboardTransform;
 	public static ValueBoolean transformHotkeysWhileControlling;
-	public static ValueBoolean transformMiddleClickAxis;
 	/** Blenders Transform-Rueckmeldung (Akte 07): Cursor, Straehne, Achslinien, MMB-Voransicht. */
 	public static ValueBoolean transformBlenderFeedback;
 	/** #65: IK-Ketten aus der Modelldatei (arm_ik) fuellen leere form.ik-Configs. */
-	public static ValueBoolean modelEmbeddedIk;
 	/** P1 Vektorschrift · P2 weiche Flaechen · P3 Vektor-Icon-Atlanten. */
 	public static ValueBoolean fontVector;
 	public static ValueBoolean vectorUi;
@@ -101,8 +99,7 @@ public class BBSSettings {
 	public static ValueFloat chromaSkyBillboard;
 
 	public static ValueInt scrollbarWidth;
-	public static ValueFloat scrollingSensitivity;
-	public static ValueFloat scrollingSensitivityHorizontal;
+	public static ValueFloat scrollingSensitivity, scrollingSensitivityHorizontal, scrollingSmoothnessIntensity;
 	public static ValueBoolean scrollingSmoothness;
 	public static ValueBoolean scrollingDisableSmoothnessInEditors;
 
@@ -116,6 +113,7 @@ public class BBSSettings {
 	public static ValueInt videoFrameRate;
 	/** P7a: Export rendert mit Faktor N und ffmpeg skaliert per Lanczos zurueck. */
 	public static ValueInt videoSupersampling;
+	public static ValueInt videoMaxSide;
 	public static ValueBoolean videoLimitFrameRate;
 	public static ValueString videoExportPath;
 	public static ValueString videoExportFilenameFormat;
@@ -146,11 +144,9 @@ public class BBSSettings {
 	public static ValueBoolean editorLoop;
 	public static ValueInt editorJump;
 	public static ValueInt editorGuidesColor;
-	public static ValueBoolean editorRuleOfThirds;
-	public static ValueBoolean editorCenterLines;
-	public static ValueBoolean editorCrosshair;
-	public static ValueBoolean editorSeconds;
-	public static ValueBoolean editorTimelineGrid;
+	public static ValueBoolean editorRuleOfThirds, editorCenterLines, editorCrosshair;
+	public static ValueBoolean editorSeconds, editorSnapToTicks, anchorKeepTransform;
+	public static ValueBoolean editorTimelineGrid, editorSteppedPreview; /* stepped preview: KeyframeStufen */
 	public static ValueInt editorPeriodicSave;
 	/* Persistentes Undo (ueberlebt Neustart/Absturz) — gelesen von bbstools UndoPersistence. */
 	public static ValueBoolean editorPersistentUndo;
@@ -220,8 +216,8 @@ public class BBSSettings {
 	public static ValueFloat recordingCountdown;
 	public static ValueBoolean recordingSwipeDamage;
 	public static ValueBoolean recordingOverlays;
-	public static ValueInt recordingPoseTransformOverlays;
-	public static ValueBoolean recordingCameraPreview;
+	public static ValueInt recordingPoseOverlays, recordingTransformOverlays;
+	public static ValueBoolean recordingCameraPreview, recordingTeleport;
 
 	public static ValueBoolean renderAllModelBlocks;
 	public static ValueBoolean clickModelBlocks;
@@ -236,7 +232,7 @@ public class BBSSettings {
 	public static ValueBoolean shaderCurvesEnabled;
 
 	public static ValueBoolean audioWaveformVisibleInPreview;
-	public static ValueBoolean audioWaveformVisibleInKeyframes;
+	public static ValueBoolean audioWaveformVisibleInKeyframes, audioWaveformDetailed;
 	public static ValueInt audioWaveformDensity;
 	public static ValueFloat audioWaveformWidth;
 	public static ValueInt audioWaveformHeight;
@@ -284,7 +280,6 @@ public class BBSSettings {
 	public static ValueBoolean jfrAutoRecord;
 	public static ValueBoolean debuggerStartAllesAn;
 	public static ValueBoolean startupKeepFocus;
-
 
 	public static ValueString cdnUrl;
 	public static ValueString cdnToken;
@@ -505,7 +500,6 @@ public class BBSSettings {
 	{
 		HashSet<String> defaultFilters = new HashSet<>();
 
-		defaultFilters.add("item_off_hand");
 		defaultFilters.add("item_head");
 		defaultFilters.add("item_chest");
 		defaultFilters.add("item_legs");
@@ -590,11 +584,10 @@ public class BBSSettings {
 		defaultLocalTransform = builder.getBoolean("default_local", false);
 		transformSpace = builder.getInt("transform_space", defaultLocalTransform.get() ? 0 : 3);
 		transformSpace.invisible();
-		transformHotkeys3dRay = builder.getBoolean("hotkeys_3d_ray", true);
+		transformHotkeys3dRay = builder.getBoolean("hotkeys_3d_ray", true); simpleKeyboardTransform = builder.getBoolean("simple_keyboard_transform", false); /* BBS FS b89d70e0b */
 		transformHotkeysWhileControlling = builder.getBoolean("hotkeys_while_controlling", true);
-		transformMiddleClickAxis = builder.getBoolean("middle_click_axis", true);
 		transformBlenderFeedback = builder.getBoolean("blender_feedback", true);
-		modelEmbeddedIk = builder.getBoolean("model_embedded_ik", true);
+		builder.getBoolean("continuous_grab", true);
 		fontVector = builder.getBoolean("vector_font", true);
 		vectorUi = builder.getBoolean("vector_ui", true);
 		vectorIcons = builder.getBoolean("vector_icons", true);
@@ -637,6 +630,7 @@ public class BBSSettings {
 		scrollingSensitivity = builder.getFloat("sensitivity", 3F, 0F, 10F).slider();
 		scrollingSensitivityHorizontal = builder.getFloat("sensitivity_horizontal", 3F, 0F, 10F).slider();
 		scrollingSmoothness = builder.getBoolean("smoothness", true);
+		scrollingSmoothnessIntensity = builder.getFloat("smoothness_intensity", 0.75F, 0F, 2F).slider();
 		scrollingDisableSmoothnessInEditors = builder.getBoolean("disable_smoothness_in_editors", false);
 
 		builder.category("multiskin", Icons.USER);
@@ -664,6 +658,8 @@ public class BBSSettings {
 		videoArguments = builder.getString("arguments", DEFAULT_FFMPEG_ARGUMENTS);
 		videoArgumentsAudio = builder.getString("arguments_audio", DEFAULT_AUDIO_FFMPEG_ARGUMENTS);
 		videoArgumentsMux = builder.getString("arguments_mux", DEFAULT_MUX_FFMPEG_ARGUMENTS);
+		videoMaxSide = builder.getInt("video_form_max_side", 1280, 64, 4096);
+		mchorse.bbs_mod.settings.VideoSettings.register(builder);
 
 		/* Camera editor */
 		builder.category("editor", Icons.EDITOR);
@@ -685,7 +681,8 @@ public class BBSSettings {
 		editorCenterLines = builder.getBoolean("center_lines", false);
 		editorCrosshair = builder.getBoolean("crosshair", false);
 		editorSeconds = builder.getBoolean("seconds", false);
-		editorTimelineGrid = builder.getBoolean("timeline_grid", false);
+		editorSnapToTicks = builder.getBoolean("snap_to_ticks", true); anchorKeepTransform = builder.getBoolean("anchor_keep_transform", true); /* BBS FS a220e30c5 */
+		editorTimelineGrid = builder.getBoolean("timeline_grid", false); editorSteppedPreview = builder.getBoolean("stepped_preview", false);
 		keyframeDefaultInterpolation = builder.getString("keyframe_default_interpolation", Interpolations.LINEAR.getKey());
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorPersistentUndo = builder.getBoolean("persistent_undo", true);
@@ -747,8 +744,10 @@ public class BBSSettings {
 		recordingCountdown = builder.getFloat("countdown", 1.5F, 0F, 30F);
 		recordingSwipeDamage = builder.getBoolean("swipe_damage", false);
 		recordingOverlays = builder.getBoolean("overlays", true);
-		recordingPoseTransformOverlays = builder.getInt("pose_transform_overlays", 0, 0, 42);
+		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
+		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+		recordingTeleport = builder.getBoolean("teleport", true);
 
 		builder.category("model_blocks", Icons.BLOCK);
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
@@ -764,8 +763,8 @@ public class BBSSettings {
 		shaderCurvesEnabled = builder.getBoolean("enabled", true);
 
 		builder.category("audio", Icons.SOUND);
-		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", true);
-		audioWaveformVisibleInKeyframes = builder.getBoolean("waveform_visible_keyframes", true);
+		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", false);
+		audioWaveformVisibleInKeyframes = builder.getBoolean("waveform_visible_keyframes", true); audioWaveformDetailed = builder.getBoolean("waveform_detailed", true); /* BBS FS 07159d44d */
 		audioWaveformDensity = builder.getInt("waveform_density", 20, 10, 100).slider();
 		audioWaveformWidth = builder.getFloat("waveform_width", 0.8F, 0F, 1F).slider();
 		audioWaveformHeight = builder.getInt("waveform_height", 24, 10, 40).slider();

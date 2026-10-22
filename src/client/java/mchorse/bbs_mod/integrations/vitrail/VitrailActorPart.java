@@ -86,24 +86,14 @@ public record VitrailActorPart(VitrailMeshInputs.Snapshot mesh, RenderPipeline p
     {
         RenderPipeline selected = this.translucentParameters == null ? this.pipeline :
             translucent ? this.translucentPipeline : this.opaquePipeline;
-        //? if >=26.3 {
         return new PreparedRenderType("bbs-vitrail-actor", selected, null, this.transforms,
             new com.mojang.blaze3d.systems.ScissorState(), List.of(this.texture));
-        //?} else {
-        /*return new PreparedRenderType(selected, net.minecraft.client.renderer.rendertype.OutputTarget.MAIN_TARGET, this.transforms,
-            new com.mojang.blaze3d.systems.ScissorState(), List.of(this.texture));
-        *///?}
     }
 
     public StagedVertexBuffer.ExecuteInfo execution()
     {
-        //? if >=26.3 {
         return new StagedVertexBuffer.ExecuteInfo(this.mesh.corners().buffer(), this.mesh.corners().buffer(),
             com.mojang.renderpearl.api.pipeline.IndexType.INT, 0, 0, this.mesh.count(), PrimitiveTopology.TRIANGLES);
-        //?} else {
-        /*return new StagedVertexBuffer.ExecuteInfo(this.mesh.corners().buffer(), this.mesh.corners().buffer(),
-            com.mojang.renderpearl.api.pipeline.IndexType.INT, 0, 0, this.mesh.count());
-        *///?}
     }
 
     public void draw(RenderPass pass, boolean translucent)

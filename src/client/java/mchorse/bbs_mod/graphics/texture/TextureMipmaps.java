@@ -2,24 +2,20 @@ package mchorse.bbs_mod.graphics.texture;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
-//? if >=26.1 {
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import com.mojang.renderpearl.backend.vulkan.VulkanConst;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuTexture;
-//?}
 import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import mchorse.bbs_mod.graphics.GpuBackend;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
-//? if >=26.1 {
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkCommandBuffer;
 import org.lwjgl.vulkan.VkFormatProperties;
 import org.lwjgl.vulkan.VkImageBlit;
 
 import static org.lwjgl.vulkan.VK10.*;
-//?}
 
 /** GPU mip generation on Minecraft's device and submission sequence. */
 public final class TextureMipmaps
@@ -70,7 +66,6 @@ public final class TextureMipmaps
             return;
         }
 
-        //? if >=26.1 {
         if (!(texture instanceof VulkanGpuTexture image))
         {
             throw new IllegalStateException("Unsupported Minecraft texture backend: " + texture.getClass().getName());
@@ -113,8 +108,5 @@ public final class TextureMipmaps
             if (result != VK_SUCCESS) throw new IllegalStateException("vkEndCommandBuffer(mipmaps) failed: " + result);
             encoder.execute(commands);
         }
-        //?} else {
-        /*throw new IllegalStateException("Unsupported Minecraft texture backend: " + texture.getClass().getName());
-        *///?}
     }
 }

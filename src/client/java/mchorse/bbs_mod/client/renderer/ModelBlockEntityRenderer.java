@@ -52,12 +52,17 @@ import org.joml.Vector3f;
  * IEntity schreibt) hier ins Einsammeln gewandert ist — sie ist Zustands-Ermittlung, kein
  * Zeichnen.
  */
-//? if >=1.21.9 {
 public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockEntity, ModelBlockEntityRenderer.ModelBlockRenderState>
-//?} else {
-/*public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockEntity>
-*///?}
 {
+    static
+    {
+        /* While the dashboard is open or a model block is in hand, model blocks are targetable as at
+         * least a full cube even with a tiny hitbox (BBS FS 996eb0adc). Set here, the client side
+         * class every model block goes through. */
+        mchorse.bbs_mod.blocks.ModelBlock.editingCheck = () -> mchorse.bbs_mod.ui.framework.UIScreen.getCurrentMenu() instanceof mchorse.bbs_mod.ui.dashboard.UIDashboard
+            || net.minecraft.client.Minecraft.getInstance().player != null && net.minecraft.client.Minecraft.getInstance().player.getMainHandItem().is(mchorse.bbs_mod.BBSMod.MODEL_BLOCK_ITEM);
+    }
+
     private static ActorEntity entity;
 
     public static void renderShadow(SubmitNodeCollector provider, PoseStack matrices, float tickDelta, double x, double y, double z, float tx, float ty, float tz)
@@ -78,6 +83,10 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
             entity = new ActorEntity(BBSMod.ACTOR_ENTITY, world);
         }
 
+        /* Never spawned, so it has no network id, and a mod mixing into createRenderState (Polytone) asks for
+         * one: "Tried to access entity ID before ID assignment". A fixed client-only id, set on every call so an
+         * instance made before this line also gets it */
+        entity.setId(-1048576);
         entity.setPos(x, y, z);
         entity.xOld = x;
         entity.yOld = y;
@@ -109,7 +118,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
             return;
         }
 
-        //? if >=1.21.9 {
         ActorEntityRenderer.ActorRenderState zustand = actorRenderer.zustandFuerSchatten(entity, tickDelta, radius, opacity);
 
         if (zustand.shadowPieces.isEmpty())
@@ -123,26 +131,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         provider.submitShadow(matrices, zustand.shadowRadius, zustand.shadowPieces);
 
         matrices.popPose();
-        //?} else {
-        /*/^ Vor 1.21.9: Vanillas Schatten direkt (EntityRenderDispatcher.renderShadow), mit der
-         * Abschwaechung nach Entfernung, die Vanilla vor dem Aufruf rechnet. ^/
-        ActorEntityRenderer.ActorRenderState zustand = actorRenderer.createRenderState();
-
-        actorRenderer.extractRenderState(entity, zustand, tickDelta);
-
-        double abstand = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z);
-        float staerke = (float) ((1D - abstand / 256D) * opacity);
-
-        if (staerke <= 0F || !(provider instanceof mchorse.bbs_mod.compat.gpu.SofortSammler sammler))
-        {
-            return;
-        }
-
-        matrices.pushPose();
-        matrices.translate(tx, ty, tz);
-        mchorse.bbs_mod.compat.mixin.EntitySchattenInvoker.bbs$schatten(matrices, sammler.puffer(), zustand, staerke, tickDelta, entity.level(), radius);
-        matrices.popPose();
-        *///?}
     }
 
     private static float getHeadYaw(float constraint, float yawDelta, float travel)
@@ -177,37 +165,22 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
      * aus {@link #getViewDistance()} (512) gilt weiter. Bei vielen Modellbloecken ist das
      * eine Mehrlast, die gemessen gehoert.
      */
-    //? if >=1.21.9 {
     @Override
     public boolean shouldRenderOffScreen()
-    //?} else {
-    /*@Override
-    public boolean shouldRenderOffScreen(ModelBlockEntity entity)
-    *///?}
     {
         return true;
     }
 
-    //? if >=1.21.9 {
     @Override
     public ModelBlockRenderState createRenderState()
-    //?} else {
-    /*public ModelBlockRenderState createRenderState()
-    *///?}
     {
         return new ModelBlockRenderState();
     }
 
-    //? if >=1.21.9 {
     @Override
     public void extractRenderState(ModelBlockEntity entity, ModelBlockRenderState zustand, float teilTick, Vec3 kameraPos, ModelFeatureRenderer.CrumblingOverlay bruchOverlay)
     {
         BlockEntityRenderer.super.extractRenderState(entity, zustand, teilTick, kameraPos, bruchOverlay);
-    //?} else {
-    /*public void extractRenderState(ModelBlockEntity entity, ModelBlockRenderState zustand, float teilTick, Vec3 kameraPos, ModelFeatureRenderer.CrumblingOverlay bruchOverlay)
-    {
-        BlockEntityRenderState.extractBase(entity, zustand, bruchOverlay);
-    *///?}
 
         Minecraft mc = Minecraft.getInstance();
         ModelProperties properties = entity.getProperties();
@@ -215,6 +188,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         BlockPos pos = entity.getBlockPos();
 
         zustand.teilTick = teilTick;
+        zustand.risse = zustand.breakProgress == null ? null : risse(entity.getShape().bounds());
         zustand.form = properties.getForm();
         zustand.bbsEntity = entity.getEntity();
         zustand.zeichnen = zustand.form != null && this.canRender(entity);
@@ -289,25 +263,17 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         WELTZUEGE.clear();
     }
 
-    //? if >=1.21.9 {
     @Override
     public void submit(ModelBlockRenderState zustand, PoseStack matrices, SubmitNodeCollector vertexConsumers, CameraRenderState kamera)
-    //?} else {
-    /*/^* Vor 1.21.9: Vanilla ruft render; der Ablauf extract -> submit laeuft hier selbst. ^/
-    @Override
-    public void render(ModelBlockEntity entity, float teilTick, PoseStack matrices, net.minecraft.client.renderer.MultiBufferSource puffer, int licht, int overlay)
     {
-        ModelBlockRenderState zustand = this.createRenderState();
+        /* The block renders invisible, so vanilla's cracks have nothing to draw on: they go onto
+         * the hitbox here, through vanilla's own crumbling pass (BBS FS 996eb0adc) */
+        if (zustand.risse != null)
+        {
+            vertexConsumers.submitCrumblingOverlay(zustand.risse, matrices, net.minecraft.client.renderer.rendertype.RenderTypes.entitySolid(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS),
+                zustand.lightCoords, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, -1, zustand.breakProgress);
+        }
 
-        this.extractRenderState(entity, zustand, teilTick, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), null);
-        zustand.lightCoords = licht;
-        this.submit(zustand, matrices, new mchorse.bbs_mod.compat.gpu.SofortSammler(puffer),
-            net.minecraft.client.renderer.state.LevelRenderState.INSTANZ.cameraRenderState);
-    }
-
-    public void submit(ModelBlockRenderState zustand, PoseStack matrices, SubmitNodeCollector vertexConsumers, CameraRenderState kamera)
-    *///?}
-    {
         matrices.pushPose();
         matrices.translate(0.5F, 0F, 0.5F);
 
@@ -559,6 +525,14 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
      * <p>⚠️ Nur {@link #extractRenderState} fuellt diese Felder; Zustandsobjekte werden
      * wiederverwendet, ein nicht gesetztes Feld traegt den Wert des vorherigen Bildes.
      */
+    /** One cube over the hitbox, in the model units (1/16 block) a model part takes */
+    private static net.minecraft.client.model.geom.ModelPart risse(net.minecraft.world.phys.AABB box)
+    {
+        return new net.minecraft.client.model.geom.ModelPart(java.util.List.of(new net.minecraft.client.model.geom.ModelPart.Cube(0, 0,
+            (float) box.minX * 16F, (float) box.minY * 16F, (float) box.minZ * 16F, (float) box.getXsize() * 16F, (float) box.getYsize() * 16F, (float) box.getZsize() * 16F,
+            0F, 0F, 0F, false, 16F, 16F, java.util.EnumSet.allOf(net.minecraft.core.Direction.class))), java.util.Map.of());
+    }
+
     public static class ModelBlockRenderState extends BlockEntityRenderState
     {
         public Form form;
@@ -571,6 +545,9 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         public int lichtOben;
 
         public float teilTick;
+
+        /** A box at the hitbox for the mining cracks, only while the block is being broken */
+        public net.minecraft.client.model.geom.ModelPart risse;
 
         /** Ob die Form ueberhaupt gezeichnet wird (Einstellungen + Editor-Zustand). */
         public boolean zeichnen;

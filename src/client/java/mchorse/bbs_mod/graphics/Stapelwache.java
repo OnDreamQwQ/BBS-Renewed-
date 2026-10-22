@@ -58,7 +58,7 @@ public final class Stapelwache
                  * Tiefe; poses waechst nicht zurueck, weil der Stapel seine Eintraege
                  * wiederverwendet -- wer size() liest, misst den Hoechststand, nicht den
                  * Stand. Nachgesehen an der laufenden Instanz, nicht geraten. */
-                Field f = mchorse.bbs_mod.utils.LaufzeitFeld.holen(PoseStack.class, "lastIndex", "field_55850");
+                Field f = PoseStack.class.getDeclaredField("lastIndex");
 
                 f.setAccessible(true);
                 tiefenFeld = f;

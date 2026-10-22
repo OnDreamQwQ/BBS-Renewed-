@@ -217,21 +217,7 @@ public final class CameraPreviewRenderHook
      *  Alpha des Vorschau-Puffers.</p> */
     private static void blitMainIntoPreview(RenderTarget src, RenderTarget dst)
     {
-        //? if >=26.1 {
         src.blitAndBlendToTexture(dst.getColorTextureView(), dst.getDepthTextureView());
-        //?} else if >=1.21.5 {
-        /*src.blitAndBlendToTexture(dst.getColorTextureView());
-        *///?} else {
-        /*dst.bindWrite(true);
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
-            com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-            com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ZERO, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
-        src.blitAndBlendToScreen(dst.width, dst.height);
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
-        net.minecraft.client.Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
-        *///?}
     }
 
 }

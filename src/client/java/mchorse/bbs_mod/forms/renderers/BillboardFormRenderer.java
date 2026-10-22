@@ -361,7 +361,7 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
                     .getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.NEAREST);
                 var bindung = new net.minecraft.client.gui.render.TextureSetup(
                     texture.view(),
-                    mc.gameRenderer.overlayTexture().getTextureView(),
+                    mchorse.bbs_mod.forms.renderers.utils.FormUeberlagerung.view(),
                     mc.gameRenderer.lightmap(),
                     texture.sampler(), abtaster, abtaster);
 

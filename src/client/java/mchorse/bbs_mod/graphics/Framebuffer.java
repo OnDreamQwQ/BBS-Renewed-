@@ -471,12 +471,8 @@ public class Framebuffer
         Framebuffer framebuffer = bindings.peek().framebuffer;
         if (!sameAttachment(framebuffer.colorView(), color) || !sameAttachment(framebuffer.depthView(), depth)) return null;
         RenderPassDescriptor descriptor = framebuffer.descriptor(label, false);
-        //? if >=26.3 {
         return area == null ? descriptor : new RenderPassDescriptor(descriptor.label(), descriptor.colorAttachments(),
             descriptor.depthAttachment(), area);
-        //?} else {
-        /*return area == null ? descriptor : descriptor.withRenderArea(area);
-        *///?}
     }
 
     private static boolean sameAttachment(GpuTextureView a, GpuTextureView b)

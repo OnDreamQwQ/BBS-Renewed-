@@ -4,10 +4,8 @@ import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.backend.opengl.GlSampler;
-//? if >=26.1 {
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuSampler;
-//?}
 import mchorse.bbs_mod.graphics.GpuBackend;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -30,11 +28,7 @@ final class TextureNativeSampler
     static GpuSampler create(TextureSamplerState.Key key)
     {
         if (GpuBackend.isOpenGl()) return new Gl(key);
-        //? if >=26.1 {
         return new Vk(GpuBackend.vulkanDevice(), key);
-        //?} else {
-        /*throw new IllegalStateException("Before Minecraft 26.1 there is only OpenGL");
-        *///?}
     }
 
     static int mipMode(int min)
@@ -94,7 +88,6 @@ final class TextureNativeSampler
         @Override public AddressMode getAddressModeV() { return representable(this.key.t()); }
     }
 
-    //? if >=26.1 {
     private static final class Vk extends VulkanGpuSampler
     {
         private final VulkanDevice owner;
@@ -131,10 +124,7 @@ final class TextureNativeSampler
         @Override public AddressMode getAddressModeU() { return representable(this.key.s()); }
         @Override public AddressMode getAddressModeV() { return representable(this.key.t()); }
         @Override public long vkSampler() { return this.handle; }
-        //? if >=26.3 {
-        @Override
-        //?}
-        public boolean isClosed() { return this.closed; }
+        @Override public boolean isClosed() { return this.closed; }
         @Override public void close()
         {
             if (!this.closed)
@@ -152,5 +142,4 @@ final class TextureNativeSampler
             }
         }
     }
-    //?}
 }

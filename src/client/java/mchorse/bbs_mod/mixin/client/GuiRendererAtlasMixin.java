@@ -10,13 +10,8 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(GuiRenderer.class)
 public abstract class GuiRendererAtlasMixin
 {
-    //? if >=26.1 {
     @ModifyExpressionValue(method = "getGuiScaleInvalidatingItemAtlasIfChanged", require = 1, at = @At(value = "FIELD",
         target = "Lnet/minecraft/client/renderer/state/WindowRenderState;guiScale:I"))
-    //?} else {
-    /*@ModifyExpressionValue(method = "getGuiScaleInvalidatingItemAtlasIfChanged", require = 1, at = @At(value = "INVOKE",
-        target = "Lcom/mojang/blaze3d/platform/Window;getGuiScale()I"))
-    *///?}
     private int bbs$atlasStufe(int fenster)
     {
         return AtlasSchaerfeLogik.atlasStufe(fenster);

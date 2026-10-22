@@ -8,9 +8,11 @@ import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.CameraWorkCameraController;
 import mchorse.bbs_mod.camera.controller.ICameraController;
+import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.HudSichtbarkeit;
 import mchorse.bbs_mod.graphics.Stapelwache;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -36,10 +38,14 @@ public final class SpielRendererLogik
      */
     public static RenderTarget filmpuffer()
     {
-        if (mchorse.bbs_mod.client.ExportHud.aktiv())
+        if (mchorse.bbs_mod.arbeitsplatz.ArbeitsplatzZeichner.ziel() != null)
+            return mchorse.bbs_mod.arbeitsplatz.ArbeitsplatzZeichner.ziel();
+        if (mchorse.bbs_mod.client.ExportHud.aktiv() || mchorse.bbs_mod.film.capture.GuiRecordingExport.active())
             return BBSRendering.getFramebuffer();
         if (com.blenderbridge.camera.RenderCameraPreview.isRendering())
             return com.blenderbridge.camera.RenderCameraPreview.target();
+        RenderTarget gui = mchorse.bbs_mod.film.capture.GuiPassCapture.target();
+        if (gui != null) return gui;
         return BBSRendering.canReplaceFramebuffer() && BBSRendering.getFramebuffer() != null
             ? BBSRendering.getFramebuffer()
             : null;
@@ -70,6 +76,9 @@ public final class SpielRendererLogik
     /** The GUI samples this texture after the current world's shaderpack/post passes finished. */
     public static void vorGuiZeichnen()
     {
+        mchorse.bbs_mod.client.renderer.item.InventarFigurRenderer.vorbereiten();
+        mchorse.bbs_mod.film.capture.GuiRecordingBlur.beforeGui();
+
         if (Minecraft.getInstance().level != null && BBSRendering.isCustomSize())
         {
             BBSRendering.fuellen();
@@ -77,13 +86,20 @@ public final class SpielRendererLogik
 
         /* Welt-Abgriff fuer den Hybrid-Render: hier ist die Welt fertig und kein Pass offen. */
         com.mcstudio.see.WeltAbgriffNachPass.vorGui();
+        mchorse.bbs_mod.film.capture.HudRecording.filterPlayback();
+        mchorse.bbs_mod.film.capture.HudRecording.beforeGui();
+        mchorse.bbs_mod.film.capture.GuiPassCapture.beforeGui();
     }
 
     /** The GUI pass is closed here; a redirected Minecraft HUD has also reached the film target. */
     public static void nachGuiZeichnen()
     {
+        mchorse.bbs_mod.film.capture.GuiPassCapture.afterGui();
         mchorse.bbs_mod.client.ExportHud.zeichnen();
+        mchorse.bbs_mod.film.capture.GuiRecordingExport.draw();
         BBSModClient.captureFinishedFrame();
+        mchorse.bbs_mod.film.capture.PlayerActionRecording.endFrame();
+        mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.zeichnen();
     }
 
     /**
@@ -97,15 +113,25 @@ public final class SpielRendererLogik
      */
     public static boolean kopfwackeln(PoseStack matrizen)
     {
-        if (BBSModClient.getCameraController().getCurrent() == null)
+        ICameraController controller = BBSModClient.getCameraController().getCurrent();
+
+        if (controller == null)
         {
             return false;
         }
 
         if (TrackerClientClip.shouldRenderHand())
         {
-            TrackerClientClip.applyBob(matrizen,
-                Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            float transition = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+
+            if (controller instanceof RunnerCameraController runner && !runner.isRunning()
+                && !BBSModClient.getDashboard().getPanel(UIFilmPanel.class).getController().isControlling())
+            {
+                /* The world clock keeps ticking while the film is paused. */
+                transition = com.mcstudio.see.SubTick.oder(runner.getBruch());
+            }
+
+            TrackerClientClip.applyBob(matrizen, transition);
         }
 
         return true;
@@ -183,11 +209,6 @@ public final class SpielRendererLogik
         mchorse.bbs_mod.cubic.render.RigOverlayPass.clear();
         if (BBSModClient.getCameraController().getCurrent() != null)
         {
-            //? if <26.3 {
-            /*/^ Vor 26.3 gibt es keine Spieler-Extraktion: die Hand des Darstellers gilt fuer
-             * den ganzen Weltdurchgang, in dem auch renderItemInHand liegt. ^/
-            TrackerClientClip.beginPlayerStateExtraction();
-            *///?}
             TrackerClientClip.beginLevelRendering();
         }
 
@@ -214,9 +235,6 @@ public final class SpielRendererLogik
 
         mchorse.bbs_mod.cubic.render.RigOverlayPass.flush();
         TrackerClientClip.endLevelRendering();
-        //? if <26.3 {
-        /*TrackerClientClip.endPlayerStateExtraction();
-        *///?}
         BBSRendering.onWorldRenderEnd();
         Stapelwache.abschnitt("level:ende");
     }
@@ -235,10 +253,14 @@ public final class SpielRendererLogik
      */
     public static void vorDemBildschirm()
     {
+        mchorse.bbs_mod.film.capture.PlayerActionRecording.beforeFrame();
+        mchorse.bbs_mod.film.capture.GuiPassCapture.beginFrame();
         /* GameRenderer.render HEAD precedes world collection and also runs for menu/UI frames. */
         mchorse.bbs_mod.forms.renderers.FramebufferFormPreparation.beginFrame();
         /* Outside every render pass: textures requested inside one are uploaded here. */
         BBSModClient.getTextures().ladeAufgeschobene();
+        /* Video-Formen fordern Bilder beim Zeichnen nur an; hochgeladen wird hier, ausserhalb. */
+        mchorse.bbs_mod.video.VideoTextures.uploadAll();
 
         if (HudSichtbarkeit.istVersteckt() && BBSModClient.getCameraController().getCurrent() == null)
         {

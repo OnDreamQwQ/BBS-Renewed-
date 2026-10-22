@@ -19,9 +19,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-//? if >=26.3 {
 import net.minecraft.world.level.block.entity.SignTextSlot;
-//?}
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
@@ -120,33 +118,19 @@ public class SuperFakePlayer extends ServerPlayer
     }
 
     @Override
-    //? if >=26.3 {
     public boolean startSleeping(BlockPos pos)
     {
         return false;
     }
-    //?} else {
-    /*public void startSleeping(BlockPos pos)
-    {}
-    *///?}
 
-    //? if >=1.21.11 {
     @Override
     public boolean startRiding(Entity entity, boolean force, boolean stopRiding)
-    //?} else {
-    /*@Override
-    public boolean startRiding(Entity entity, boolean force)
-    *///?}
     {
         return false;
     }
 
     @Override
-    //? if >=26.3 {
     public void openTextEdit(SignBlockEntity sign, SignTextSlot textSlot)
-    //?} else {
-    /*public void openTextEdit(SignBlockEntity sign, boolean front)
-    *///?}
     {}
 
     @Override

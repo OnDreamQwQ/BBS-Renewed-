@@ -61,6 +61,19 @@ public class ModelVAO implements IModelVAO
         this.upload(data);
     }
 
+    /** With a pick id per vertex in place of the zeros (see MobPickNetz) */
+    public ModelVAO(ModelVAOData data, float[] licht)
+    {
+        this.upload(data, licht);
+    }
+
+    public void upload(ModelVAOData data, float[] licht)
+    {
+        this.upload(data);
+        this.licht.close();
+        this.licht = puffer("bbs-modell-licht", licht);
+    }
+
     public void delete()
     {
         this.schliessen();

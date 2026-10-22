@@ -2,9 +2,7 @@ package com.afrobama.blendertransform;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
-//? if >=1.21.5 {
 import net.minecraft.client.renderer.state.level.SkyRenderState;
-//?}
 import org.joml.Vector4f;
 
 /**
@@ -22,21 +20,15 @@ public final class ChromaHimmelLogik
 {
     private ChromaHimmelLogik() {}
 
-    //? if >=1.21.5 {
     public static void himmel(SkyRenderState state)
     {
         Integer color = farbeOderNull();
 
         if (color != null)
         {
-            //? if >=26.3 {
             state.skyColor = net.minecraft.util.ARGB.vector3fFromRGB24(color);
-            //?} else {
-            /*state.skyColor = color;
-            *///?}
         }
     }
-    //?}
 
     public static void nebel(Vector4f color)
     {

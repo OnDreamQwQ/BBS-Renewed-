@@ -51,6 +51,7 @@ public final class DavinciScreen
     {
         if (this.capture != null && !this.paused)
         {
+            if (com.sun.jna.Platform.isWindows()) DavinciWindowsKeyboard.releaseAll(false);
             this.capture.stop();
             this.paused = true;
         }
@@ -58,12 +59,23 @@ public final class DavinciScreen
 
     public String error()
     {
+        if (!this.error.isEmpty()) return this.error;
+        if (!DavinciViewerDefaults.error().isEmpty()) return DavinciViewerDefaults.error();
+        if (com.sun.jna.Platform.isWindows() && !DavinciWindowsMenu.failure.isEmpty()) return DavinciWindowsMenu.failure;
+        if (com.sun.jna.Platform.isWindows() && !DavinciWindowsKeyboard.error().isEmpty()) return DavinciWindowsKeyboard.error();
+        if (com.sun.jna.Platform.isWindows() && !DavinciLuaRuntime.error().isEmpty()) return DavinciLuaRuntime.error();
+        DavinciFrameSource source = this.capture == null ? null : DavinciFrameSource.get(this.capture);
+        if (source != null && !source.failure.isEmpty()) return source.failure;
+        if (com.sun.jna.Platform.isWindows() && this.display != null && this.display.startsWith("hwnd:")
+            && DavinciWindowsInput.minimized(com.sun.jna.Pointer.createConstant(Long.parseUnsignedLong(this.display.substring(5)))))
+            return "Resolve is minimized. Restore its window to resume the picture.";
         return this.error;
     }
 
     /** Starts in the background: waiting for Xwayland and Resolve must never freeze BBS. */
     public void startAsync(int width, int height)
     {
+        if (com.sun.jna.Platform.isWindows()) DavinciWindowsSizing.request(width, height);
         Thread thread = new Thread(() -> this.start(width, height), "davincilink-start");
 
         thread.setDaemon(true);
@@ -72,18 +84,27 @@ public final class DavinciScreen
 
     private synchronized void start(int width, int height)
     {
-        if (this.paused && this.resolve != null && this.resolve.isAlive())
+        if (com.sun.jna.Platform.isWindows())
+        {
+            DavinciWindowsRefresh.start(this);
+            return;
+        }
+        if ((this.paused || this.capture == null || !this.capture.running())
+            && this.resolve != null && this.resolve.isAlive() && this.xwayland != null && this.xwayland.isAlive())
         {
             this.paused = false;
             try
             {
                 this.capture = new DavinciCapture(this.display, this.x11.width(), this.x11.height());
+                this.error = "";
 
                 return;
             }
             catch (java.io.IOException e)
             {
-                LOGGER.warn("[davincilink] Resolve tab picture could not resume, starting over", e);
+                this.error = e.toString();
+                LOGGER.error("[davincilink] Resolve tab picture could not resume; Resolve remains open", e);
+                return;
             }
         }
         this.paused = false;
@@ -149,13 +170,16 @@ public final class DavinciScreen
         {
             this.error = e.getMessage() == null ? e.toString() : e.getMessage();
             LOGGER.error("[davincilink] could not start the Resolve tab", e);
-            this.stop();
+            if (this.capture != null) this.capture.stop();
+            /* A failed picture transport must never close the still-running Resolve. */
+            if (this.resolve == null || !this.resolve.isAlive()) this.stop();
         }
     }
 
     /** Ends everything at once: only for a start that failed half way. */
     public synchronized void stop()
     {
+        if (com.sun.jna.Platform.isWindows()) DavinciWindowsRefresh.stop();
         this.paused = false;
         if (this.capture != null)
         {
@@ -169,45 +193,43 @@ public final class DavinciScreen
                 process.destroy();
             }
         }
+        if (com.sun.jna.Platform.isWindows()) DavinciWindowsSession.stopOwned();
         this.release();
     }
 
     /**
      * BBS is closing. Resolve may hold unsaved edits, so it is asked over the link to save and
-     * quit; only once it is gone does its X server go. Without a link it keeps running (and is
-     * re-attached on the next start) rather than being killed with the user's work.
+     * quit first. All processes belonging to this tab then end, including when the link is gone.
      */
     public synchronized void shutdown()
     {
+        if (com.sun.jna.Platform.isWindows()) DavinciWindowsKeyboard.releaseAll(true);
+        if (com.sun.jna.Platform.isWindows()) DavinciWindowsRefresh.stop();
         if (this.capture != null)
         {
             this.capture.stop();
         }
-        if (this.display != null)
+        if (this.display != null && this.display.startsWith(":"))
         {
             /* Not the handle BBS started: the user may have restarted Resolve inside the tab, and
              * trusting the old, dead handle closed the X server under the new one (2026-10-11). */
             this.resolve = DavinciProcesses.resolveOn(this.display).orElse(null);
         }
-        if (this.resolve != null && this.resolve.isAlive() && DavinciLinkClient.SERVER.connectionCount() > 0)
+        this.closeInput();
+        try
         {
-            DavinciLinkClient.SERVER.send(DavinciFilmSync.envelope("QUIT", new com.google.gson.JsonObject()));
-            this.resolve.onExit().completeOnTimeout(this.resolve, 20, TimeUnit.SECONDS).join();
+            DavinciOwnedShutdown.stop(this.display, this.resolve, this.link, this.xwayland);
+            if (com.sun.jna.Platform.isWindows()) DavinciWindowsSession.stopOwned();
         }
-        if (this.resolve != null && this.resolve.isAlive())
+        catch (RuntimeException error)
         {
-            LOGGER.warn("[davincilink] Resolve keeps running on {} (not saved by the link); BBS re-attaches next time", this.display);
+            this.error = error.getMessage();
+            throw error;
         }
-        else if (this.xwayland != null)
+        finally
         {
-            this.closeInput();
-            this.xwayland.destroy();
-            if (this.link != null && this.link.isAlive())
-            {
-                this.link.destroy();           // its Resolve is gone; otherwise it would linger on
-            }
+            this.release();
         }
-        this.release();
     }
 
     /**
@@ -222,7 +244,7 @@ public final class DavinciScreen
         boolean serverAlive = this.xwayland != null && this.xwayland.isAlive();
 
         this.x11 = null;
-        if (x11 != null && serverAlive)
+        if (x11 != null && (serverAlive || com.sun.jna.Platform.isWindows()))
         {
             x11.close();
         }
@@ -239,15 +261,19 @@ public final class DavinciScreen
 
     public DavinciX11 input()
     {
-        return this.x11;
+        DavinciX11 input = this.x11;
+        return input != null && !input.lost() ? input : null;
     }
 
     /** Hands the newest frame to {@code upload} if there is one the caller has not seen yet. */
     public boolean upload(java.util.function.Consumer<ByteBuffer> upload)
     {
-        DavinciCapture capture = this.capture;
-
-        return capture != null && capture.upload(upload);
+        synchronized (this)
+        {
+            /* A window switch cannot replace the dimensions/viewer during this pixel callback. */
+            DavinciCapture capture = this.capture;
+            return capture != null && capture.upload(upload);
+        }
     }
 
     public int width()

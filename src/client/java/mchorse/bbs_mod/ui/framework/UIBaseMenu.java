@@ -26,7 +26,7 @@ public abstract class UIBaseMenu
      *  honours the hold-to-hide key, rather than directly. */
     public static boolean renderAxes = true;
 
-    private static InputRenderer inputRenderer = new InputRenderer();
+    private static InputRenderer inputRenderer = InputRenderer.INSTANCE;
 
     /**
      * Whether the transform gizmo / axes should be drawn (and pickable) right now: the F8 toggle
@@ -49,7 +49,7 @@ public abstract class UIBaseMenu
          * Keybind.check, sie fragen die combo selbst. Die zweite Belegung wuerde hier sonst
          * als einzige Stelle im Baum nichts tun — ein halbes Feature, das erst auffaellt,
          * wenn genau diese Aktion probiert wird. */
-        return Zweitbelegungen.gehalten(Keys.TRANSFORMATIONS_HIDE_GIZMO);
+        return Zweitbelegungen.gehalten(Keys.TRANSFORMATIONS_HIDE_GIZMO) || mchorse.bbs_mod.ui.film.controller.ZielPipette.aktiv(); /* an armed eyedropper picks bodies, not handles */
     }
 
     private UIRootElement root;
@@ -167,6 +167,7 @@ public abstract class UIBaseMenu
             this.context.pushViewport(this.viewport);
 
             IUIElement element = this.root.mouseClicked(this.context);
+            mchorse.bbs_mod.ui.utils.keys.MausTastenWiederholung.zuordnen(this.context, element);
 
             this.context.popViewport();
 
@@ -301,6 +302,13 @@ public abstract class UIBaseMenu
      */
     protected void closeMenu()
     {
+        /* Ein Arbeitsplatz ist nicht mc.screen: Escape dort darf den Bildschirm des Fensters nicht schliessen */
+        if (mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell() != null)
+        {
+            return;
+        }
+
+        mchorse.bbs_mod.ui.utils.keys.MausTastenWiederholung.stoppen(this.context);
         Minecraft.getInstance().gui.setScreen(null);
     }
 

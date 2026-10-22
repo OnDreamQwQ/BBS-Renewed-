@@ -8,6 +8,7 @@ import mchorse.bbs_mod.client.HudSichtbarkeit;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import net.minecraft.client.Minecraft;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
+import net.minecraft.client.player.LocalPlayer;
 
 /**
  * Logik hinter {@code InGameHudMixin} — das Spiel-HUD waehrend Aufnahme und Editor.
@@ -21,7 +22,32 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
  */
 public final class HudZeichnenLogik
 {
+    private static java.util.ArrayDeque<mchorse.bbs_mod.camera.clips.misc.TrackedHudStatus> scopes;
+
     private HudZeichnenLogik() {}
+
+    public static void mirrorStatus()
+    {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || TrackerClientClip.currentEntity == null) return;
+        if (scopes == null) scopes = new java.util.ArrayDeque<>();
+        scopes.push(mchorse.bbs_mod.camera.clips.misc.TrackedHudStatus.open(player, TrackerClientClip.currentEntity));
+    }
+
+    public static void restoreStatus()
+    {
+        if (scopes != null && !scopes.isEmpty()) scopes.pop().close();
+    }
+
+    public static boolean recordedHardcore(boolean original)
+    {
+        return scopes == null || scopes.isEmpty() ? original : scopes.peek().hardcore(original);
+    }
+
+    public static long recordedHealthMillis(long original)
+    {
+        return scopes == null || scopes.isEmpty() ? original : scopes.peek().healthMillis(original);
+    }
 
     /**
      * {@code Gui.extractRenderState} @HEAD.
@@ -34,6 +60,8 @@ public final class HudZeichnenLogik
      */
     public static boolean anfang()
     {
+        mchorse.bbs_mod.film.capture.PlayerActionRecording.beforeFrame();
+        mchorse.bbs_mod.film.capture.HudCaptureScopes.beginFrame();
         Minecraft spiel = Minecraft.getInstance();
         var zeichner = GuiZeichner.neuFuerBild(spiel);
         ICameraController aktuell = BBSModClient.getCameraController().getCurrent();
@@ -59,6 +87,7 @@ public final class HudZeichnenLogik
 
         HudSichtbarkeit.verstecken(false);
         TrackerClientClip.beginHudRendering(zeichner);
+        mirrorStatus();
 
         return false;
     }
@@ -68,8 +97,15 @@ public final class HudZeichnenLogik
     {
         var zeichner = GuiZeichner.aktuell(Minecraft.getInstance());
 
-        BBSRendering.abschliessen();
-        TrackerClientClip.endHudRendering(zeichner);
+        try
+        {
+            BBSRendering.abschliessen();
+        }
+        finally
+        {
+            try { restoreStatus(); }
+            finally { TrackerClientClip.endHudRendering(zeichner); }
+        }
 
         if (TrackerClientClip.shouldRenderHud() && BBSModClient.getCameraController().getCurrent() != null)
         {

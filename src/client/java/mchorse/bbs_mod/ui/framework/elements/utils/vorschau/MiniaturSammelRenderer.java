@@ -327,8 +327,8 @@ public class MiniaturSammelRenderer extends PictureInPictureRenderer<MiniaturSam
         {
             if (farbFeld == null)
             {
-                Field f = mchorse.bbs_mod.utils.LaufzeitFeld.holen(PictureInPictureRenderer.class, "textureView", "field_60572");
-                Field t = mchorse.bbs_mod.utils.LaufzeitFeld.holen(PictureInPictureRenderer.class, "depthTextureView", "field_60573");
+                Field f = PictureInPictureRenderer.class.getDeclaredField("textureView");
+                Field t = PictureInPictureRenderer.class.getDeclaredField("depthTextureView");
 
                 f.setAccessible(true);
                 t.setAccessible(true);

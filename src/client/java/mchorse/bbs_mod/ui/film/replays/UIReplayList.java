@@ -2094,17 +2094,17 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
 
         Replay replay = film.replays.addReplay();
-
         replay.category.set("");
-
         replay.keyframes.x.insert(0, position.x);
         replay.keyframes.y.insert(0, position.y);
         replay.keyframes.z.insert(0, position.z);
-
-        replay.keyframes.pitch.insert(0, (double) pitch);
-        replay.keyframes.yaw.insert(0, (double) yaw);
-        replay.keyframes.headYaw.insert(0, (double) yaw);
-        replay.keyframes.bodyYaw.insert(0, (double) yaw);
+        if (!Window.isShiftPressed()) /* Shift: no facing, the form keeps its own (BBS FS 4439cc6d1) */
+        {
+            replay.keyframes.pitch.insert(0, (double) pitch);
+            replay.keyframes.yaw.insert(0, (double) yaw);
+            replay.keyframes.headYaw.insert(0, (double) yaw);
+            replay.keyframes.bodyYaw.insert(0, (double) yaw);
+        }
 
         this.refreshReplayList();
         this.update();

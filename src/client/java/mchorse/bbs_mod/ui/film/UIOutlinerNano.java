@@ -83,6 +83,7 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 	{
 		this.flaeche = new NanoFlaeche(this::zeichnen);
 		this.flaeche.beimTippen(this::tippen);
+		mchorse.bbs_mod.ui.film.replays.OutlinerReplaySelection.register(this);
 
 		/* Rechtsklick auf eine Replay-Zeile: das Kontextmenue der ALTEN Liste — die Logik
 		 * (Selektion, removeReplay mit Fokus-Nachruecken, Undo) lebt dort weiter, nur das
@@ -105,7 +106,7 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 
 			mchorse.bbs_mod.ui.film.replays.UIReplayList liste = panel.replayEditor.replaysList.replays;
 
-			liste.scrollToReplay(ziel);   /* pick(i) — selektiert wirklich, nicht nur scrollen */
+			mchorse.bbs_mod.ui.film.replays.OutlinerReplaySelection.focus(panel, ziel);
 			this.gewaehlt = idx;
 			this.flaeche.neuMalen();
 
@@ -188,10 +189,28 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 
 			if (ziel != null && panel != null)
 			{
-				panel.replayEditor.replaysList.replays.scrollToReplay(ziel);
+				mchorse.bbs_mod.ui.film.replays.OutlinerReplaySelection.focus(panel, ziel);
 				panel.replayEditor.replaysList.replays.removeReplay();
 			}
-		});
+		}).inside(); /* only over the outliner: elsewhere Delete removes keys, and it took the whole actor (2026-10-15) */
+		/* J turns the picked replays off while any of them is on, otherwise all on (BBS FS 28227dfae). */
+		this.keys().register(mchorse.bbs_mod.ui.Keys.REPLAYS_ENABLE, () ->
+		{
+			UIFilmPanel panel = filmPanel();
+			List<Replay> replays = panel == null ? List.of() : panel.replayEditor.replaysList.replays.getSelectedReplays();
+
+			if (replays.isEmpty() && this.gewaehlt >= 0 && this.gewaehlt < this.zeilen.size() && this.zeilen.get(this.gewaehlt).replay != null)
+			{
+				replays = List.of(this.zeilen.get(this.gewaehlt).replay);
+			}
+
+			boolean an = replays.stream().anyMatch((replay) -> replay.enabled.get());
+
+			replays.forEach((replay) -> replay.enabled.set(!an));
+			this.stand = "";
+			this.auffrischen();
+			this.flaeche.neuMalen();
+		}).inside();
 		this.flaeche.relative(this).x(0).y(0).w(1F).h(1F);
 		this.add(this.flaeche);
 		this.h(300);
@@ -212,7 +231,7 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 				this.suche = this.suche.substring(0, this.suche.length() - 1);
 			}
 		}
-		else
+		else if (c != '\n')
 		{
 			this.suche += c;
 		}
@@ -318,6 +337,11 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 		{
 			this.letztesAktiv = aktiv;
 			this.gewaehlt = this.aktivZeile;
+			if (panel != null && mchorse.bbs_mod.client.renderer.item.GehaltenerBlockPicker.istGehalten(panel, aktiv))
+			{
+				this.zeigeReplay(aktiv);
+				return;
+			}
 		}
 
 		jetzt = jetzt + "#" + this.gewaehlt + "@" + this.aktivZeile;
@@ -344,6 +368,45 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 		super.render(context);
 	}
 
+	/** Reveal a viewport-picked replay in the visible list, including when a search hid it. */
+	public void zeigeReplay(Replay replay)
+	{
+		if (replay == null)
+		{
+			return;
+		}
+		if (!this.suche.isEmpty() && !replay.getName().toLowerCase().contains(this.suche.toLowerCase()))
+		{
+			this.suche = "";
+		}
+		this.auffrischen();
+		int ziel = -1;
+		for (int i = 0; i < this.zeilen.size(); i++)
+		{
+			if (this.zeilen.get(i).replay == replay)
+			{
+				ziel = i;
+				break;
+			}
+		}
+		if (ziel < 0)
+		{
+			return;
+		}
+		int passen = Math.max(1, (int) ((this.flaeche.area.h - 29F) / 20F));
+		this.flaeche.rollGrenze(Math.max(0, this.zeilen.size() - passen));
+		int erste = (int) this.flaeche.rollVersatz();
+		if (ziel < erste)
+		{
+			this.flaeche.rolleZu(ziel);
+		}
+		else if (ziel >= erste + passen)
+		{
+			this.flaeche.rolleZu(ziel - passen + 1);
+		}
+		this.flaeche.neuMalen();
+	}
+
 	/* ================= Zeichnen ================= */
 
 	private void zeichnen(long vg, int b, int h, float mausX, float mausY, NanoFlaeche f)
@@ -365,7 +428,8 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 		NanoStifte.flaeche(vg, 0, kopfH - 7F * k, b, 7F * k, 0F, C_HEADER);
 
 		/* Editor-Typ-Waehler links im Kopf — Signatur jeder Flaeche, jetzt bedienbar */
-		float ex = 6F * k, ey = (kopfH - 20F * k) / 2F;
+        EditorTypAuswahl.nano(vg, f, this, "replaysList", "outliner", k);
+        float ex = 44F * k, ey = (kopfH - 20F * k) / 2F;
 		NanoStifte.flaeche(vg, ex, ey, 30F * k, 20F * k, 4F * k,
 			this.klappeOffen ? NanoDesign.WIDGET_HI : C_WIDGET);
 		zeichneSymbol(vg, "outliner", ex + 9F * k, ey + 10F * k, C_TXT, k);
@@ -375,7 +439,7 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 		{
 			this.klappeOffen = !this.klappeOffen;
 			this.flaeche.neuMalen();
-		}, "Editor type", "");
+        }, "Display mode", "");
 
 		/* Suchfeld — echte Texteingabe mit Fokus; bei enger Flaeche weggelassen */
 		if (!NanoDesign.eng(b, k))
@@ -444,6 +508,7 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 
 		f.rollGrenze(Math.max(0, this.zeilen.size() - passen));
 
+		java.util.Set<Replay> auswahl = mchorse.bbs_mod.ui.film.replays.OutlinerReplaySelection.selected(filmPanel());
 		for (int i = ersteZeile; i < this.zeilen.size(); i++)
 		{
 			Zeile z = this.zeilen.get(i);
@@ -454,7 +519,7 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 			}
 
 			boolean ueber = mausX >= 0 && mausY >= y && mausY < y + zeileH;
-			boolean sel   = i == this.gewaehlt;
+			boolean sel   = z.replay == null ? i == this.gewaehlt : auswahl.contains(z.replay);
 			boolean ist   = i == this.aktivZeile;
 
 			if (sel && ist)
@@ -562,7 +627,7 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 
 				if (ziel != null && panel != null && panel.replayEditor != null)
 				{
-					panel.replayEditor.setReplay(ziel);
+					mchorse.bbs_mod.ui.film.replays.OutlinerReplaySelection.click(panel, ziel);
 				}
 
 				this.flaeche.neuMalen();
@@ -581,7 +646,7 @@ public class UIOutlinerNano extends UIElement implements UISeitenleiste.Auffrisc
 				{"dopesheet", "Channels only"},
 			};
 
-			NanoBausteine.editorKlappe(vg, f, 6F * k, kopfH + 2F * k, k, eintraege, this.modus, (wahl) ->
+            NanoBausteine.editorKlappe(vg, f, 44F * k, kopfH + 2F * k, k, eintraege, this.modus, (wahl) ->
 			{
 				this.modus = wahl;
 				this.klappeOffen = false;

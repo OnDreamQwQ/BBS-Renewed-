@@ -1,58 +1,34 @@
 # Lizenzlage
 
-Dieses Repository enthält Teile unter **verschiedenen** Lizenzen. Diese Datei sagt, welcher
-Teil unter welcher steht. Der Kurzschluss „alles im Repo ist GPL" wäre **falsch** — siehe
-besonders den Abschnitt zu den Assets.
+Die Mod **BBS CML Edition** (der gebaute Jar und sein Quellcode unter `src/`) steht unter der
+**MIT-Lizenz**, wie das Original von McHorse und die CML Edition von ElGatoPro300. Ausnahmen —
+Blender-Skripte, Assets, fremde Bibliotheken — stehen unten.
 
 > ⛔ **Vor einer Veröffentlichung oder Weitergabe:**
-> [`docs/VOR-VEROEFFENTLICHUNG.md`](docs/VOR-VEROEFFENTLICHUNG.md) abarbeiten. Dort stehen
-> drei Sperrpunkte, die diese Datei nicht auflöst — einer davon lässt sich nur von GitHub
-> selbst erledigen und braucht deshalb Vorlauf.
+> [`docs/VOR-VEROEFFENTLICHUNG.md`](docs/VOR-VEROEFFENTLICHUNG.md) abarbeiten.
 
 ---
 
-## 1 · Komponentenlizenzen und Lizenz des Gesamtpakets
+## 1 · Umstellung auf MIT (2026-10-22)
 
-Die geerbten BBS-Dateien behalten ihre MIT-Lizenz und bleiben einzeln unter MIT nutzbar.
-Fuer das **kombiniert ausgelieferte BBS-CML-Edition-Paket** wurde am 2026-09-15 bewusst
-GPL-2.0-or-later gewaehlt. Das fruehere Ziel, den Blender-Port nur fuer ein MIT-Gesamtpaket
-abzuspalten, wird nicht weiterverfolgt.
+Vom 2026-09-15 bis 2026-10-22 stand das Gesamtpaket unter GPL-2.0-or-later, weil ein aus
+Blender uebersetzter IK-Loeser (`cubic/ik/blender/`) und darauf aufbauende Rig-Dateien im
+Baum lagen. Diese Dateien sind entfernt, zusammen mit allem, was vorsorglich als belastet
+galt (`cubic/ik/`, B-Bones, Blender-Haeutung, zwei Transform-Hilfen). Die BOBJ-Knochen und
+-Armatur stehen wieder auf der MIT-Fassung des Upstreams. Der letzte GPL-Stand ist im
+Tag `gpl-final` festgehalten; aeltere Commits bleiben unter ihrer damaligen Lizenz.
 
-Grund ist der IK-Löser unter `mchorse/bbs_mod/cubic/ik/blender/`
-(21 Java-Dateien, gemessen am 2026-09-15). Er ist **zeilenweise aus Blenders Quelle
-übersetzt** — die Datei `IKMath.java` sagt es selbst: „Zeile für Zeile aus IK_Math.h".
-Die betroffenen
-Blender-Dateien tragen `GPL-2.0-or-later` (an der Quelle geprüft:
-`intern/iksolver/intern/IK_Math.h` und `source/blender/blenkernel/intern/constraint.cc`,
-beide „SPDX-FileCopyrightText: 2001-2002 NaN Holding BV"). Ein daraus abgeleitetes Werk
-kann nicht schwächer lizenziert sein.
-
-**Komponenten und Gesamtpaket:**
-
-| Teil | Lizenz |
-|---|---|
-| Geerbte und eigenstaendig unter MIT lizenzierte Quelldateien | **MIT**, einzeln weiter nutzbar |
-| `cubic/ik/blender/` — der aus Blender übersetzte Löser | **GPL-2.0-or-later** ([`COPYING`](COPYING)) |
-| Kombiniert gebautes und verteiltes BBS-CML-Edition-Paket | **GPL-2.0-or-later** |
-
-Direkte kuenftige Blender-Ports werden nicht pauschal als GPL-2.0-or-later angenommen.
-Ihre exakten Quelldateien, Abhaengigkeiten und SPDX-Angaben entscheiden, ob fuer den
-Gesamtrelease eine strengere GPL-Fassung gelten muss. Das verbindliche Verfahren steht in
-[`docs/BLENDER-PORT-GATE.md`](docs/BLENDER-PORT-GATE.md).
-
-Nicht aus Blender-Quellcode abgeleitet sind die Rig-Laufzeit (`cubic/ik/Rig*.java`)
-und das Transform-Verhalten (`input/drag/`). Beide sind nach beobachtetem Verhalten
-nachgebaut und gegen Blender **gemessen**, nicht aus dessen Quelltext übersetzt — die
-Dateien belegen das selbst durchgehend mit Messwerten. Sie werden als Teil des kombinierten
-Pakets GPL-kompatibel verteilt; das macht sie nicht nachtraeglich zu Blender-Derivaten.
+IK und Blender-Rigs fehlen in dieser Fassung. Sie kommen als eigenstaendig geschriebene
+MIT-Fassung zurueck, die ohne Blick in Blenders Quelltext entsteht (Clean Room, gegen
+Blender nur als Black Box gemessen).
 
 ## 2 · ⛔ Assets sind ausdrücklich AUSGENOMMEN
 
-**Nicht-Code fällt NICHT unter die GPL dieses Repositorys.** Das betrifft Texturen,
+**Nicht-Code fällt NICHT unter die MIT-Lizenz dieses Repositorys.** Das betrifft Texturen,
 Modelle, Klänge, Schriften, Icons, Screenshots und alle sonstigen Mediendateien —
 unabhängig davon, in welchem Ordner sie liegen.
 
-Diese Dateien behalten die Rechte ihrer jeweiligen Urheber. Wer den Code unter der GPL
+Diese Dateien behalten die Rechte ihrer jeweiligen Urheber. Wer den Code unter MIT
 weiterverwendet, erwirbt damit **keine** Rechte an den Assets.
 
 Konkret im Baum:
@@ -68,9 +44,8 @@ Konkret im Baum:
 
 ## 3 · Der MIT-Teil und wem er gehört
 
-Der weit überwiegende Teil dieses Repositorys steht unter der **MIT-Lizenz** — der geerbte
-Code ebenso wie das, was in diesem Fork dazugeschrieben wurde. MIT ist mit der GPL
-verträglich; die MIT-Teile bleiben zusätzlich unter MIT nutzbar.
+Der Code dieses Repositorys steht unter der **MIT-Lizenz** — der geerbte Code ebenso wie
+das, was in diesem Fork dazugeschrieben wurde. Ausnahmen stehen in Abschnitt 4.
 
 **Rechteinhaber**, gemessen an den Beiträgen auf `port-26.2` (hinzugefügte Zeilen, ohne
 Merges, alle Dateitypen):
@@ -108,18 +83,22 @@ Der MIT-Text im Wortlaut:
 >
 > THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## 4 · Herkunft der Code-Teile
+## 4 · Ausnahmen im Repository (nicht im Mod-Jar)
 
-Damit nachvollziehbar bleibt, was woher stammt:
+| Teil | Ort | Lizenz |
+|---|---|---|
+| Blender-Addons und -Tests (laufen **in** Blender, nutzen `bpy`) | `blender/` | **GPL-2.0-or-later**, Text in [`blender/COPYING`](blender/COPYING) |
+| Einzelne Blender-Skripte (nutzen `bpy`) | `tools/*blender*.py`, `tools/rig*.py`, `dev/tests/`, `docs/rig-abgleich-*` | **GPL-2.0-or-later** wie die Addons |
 
-| Teil | Ort im Baum | Herkunft | Lizenz |
-|---|---|---|---|
-| IK-Löser (Jacobi, SDLS, SVD, Pol-Zwang, Segmenttypen) | `mchorse/bbs_mod/cubic/ik/blender/` (21 Java-Dateien am 2026-09-15) | Aus Blenders `intern/iksolver` übersetzt — `IK_Math.h`, `IK_QJacobianSolver.cpp`, `IK_QSegment.cpp`, `IK_QJacobian.cpp`, `IK_QTask.cpp`, `IK_Solver.h` | **GPL-2.0-or-later** |
-| Constraint-Auswertung und Rig-Mechanik | `mchorse/bbs_mod/cubic/ik/Rig*.java` | Eigenentwicklung nach gemessener Blender-Constraint-Semantik aus `constraint.cc`, `armature.cc` | Im Gesamtpaket **GPL-2.0-or-later** |
-| Transform-Verhalten (Griff, Strähne, Achsenrasten, Präzision) | `ui/framework/elements/input/drag/`, `UITransformHandler` | Eigenentwicklung nach gemessenem Blender-Verhalten | Im Gesamtpaket **GPL-2.0-or-later** |
-| BBS-Kern, UI-Grundgerüst, Formen, Film, Export | `mchorse/bbs_mod/…` (der Rest) | McHorse, Wemppy | MIT, siehe oben |
-| Werkzeuge, Brücke, Perf, Crowd, Nano-Schicht, Studio-Server | `com/afrobama/…`, `com/blenderbridge/…`, `com/mcstudio/…` | in diesem Fork geschrieben | GPL-2.0-or-later |
-| Blender-Addon der Render-Brücke | `blender/addon/blender_bbs_bridge` | in diesem Fork geschrieben; läuft **in** Blender | GPL-2.0-or-later |
+Keiner dieser Teile wird in den Mod-Jar gebaut.
+
+Gebuendelt im Mod-Jar (Jar-in-Jar, einzeln austauschbar):
+
+| Bibliothek | Lizenz |
+|---|---|
+| `org.lwjgl:lwjgl-nanovg` 3.4.3 | BSD-3-Clause |
+| `org.jflac:jflac-codec` 1.5.2 | LGPL-2.1 |
+| `com.googlecode.soundlibs:jlayer` 1.0.1.4 | LGPL-2.1 |
 
 ## 5 · Mitgelieferte Fremdbestandteile
 
@@ -147,6 +126,5 @@ fällt `NvtxBridge` still auf No-Op zurück — es bricht nichts.
 
 ## 6 · Stand
 
-Diese Datei beschreibt den Stand vom **2026-08-24**. Das Repository ist privat; die Fragen
-der Weitergabe stellen sich erst bei einer Veröffentlichung. Dies ist keine
-Rechtsberatung, sondern die Dokumentation der Herkunft durch die Entwicklung.
+Diese Datei beschreibt den Stand vom **2026-10-22**. Dies ist keine Rechtsberatung, sondern
+die Dokumentation der Herkunft durch die Entwicklung.

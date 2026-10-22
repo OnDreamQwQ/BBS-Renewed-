@@ -154,10 +154,10 @@ public class UIZeitleisteNano extends UIElement implements UISeitenleiste.Auffri
 		return this.sichtBis > this.sichtVon ? this.sichtBis - this.sichtVon : Math.max(1, dauer);
 	}
 
+	public float[] sichtSetzen(float von, float bis) /* visible range in ticks, returns the old one (export, BBS FS 2d54428ca) */ { float[] alt = {this.sichtVon, this.sichtBis}; this.sichtVon = von; this.sichtBis = bis; this.stand = ""; this.flaeche.neuMalen(); return alt; }
 	/** Waagerecht schwenken (MMB) und zoomen (Rad) — beides in Ticks, nicht in Pixeln. */
 	public void zeitSchwenken(float ticks, int dauer)
 	{
-
 		float breite = this.spanne(dauer);
 		float neu = this.von(dauer) + ticks;
 
@@ -334,9 +334,7 @@ public class UIZeitleisteNano extends UIElement implements UISeitenleiste.Auffri
 		NanoStifte.flaeche(vg, 0, 0, b, NanoDesign.H_KOPF * k, NanoDesign.R_AREA * k,
 			NanoDesign.REGION);
 
-		float nachKopf = NanoBausteine.kopfzeile(vg, b, k, "dopesheet");
-
-		f.zone("etyp", 8F * k, (NanoDesign.H_KOPF - 22F) * k / 2F, 37F * k, 22F * k, this::modusMenue, "Editor type", "");
+        float nachKopf = EditorTypAuswahl.kopf(vg, b, k, "dopesheet", f, this, "main");
 
 		UIFilmPanel panel = filmPanel();
 		Film film = panel == null ? null : panel.getData();

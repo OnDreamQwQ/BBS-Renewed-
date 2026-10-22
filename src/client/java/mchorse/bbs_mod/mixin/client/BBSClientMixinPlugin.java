@@ -26,6 +26,13 @@ public final class BBSClientMixinPlugin implements IMixinConfigPlugin
     {
         if (mixinClassName.startsWith("mchorse.bbs_mod.mixin.client.iris.")) return this.iris;
         if (mixinClassName.startsWith("mchorse.bbs_mod.mixin.client.sodium.")) return this.sodium;
+        if (mixinClassName.startsWith("mchorse.bbs_mod.mixin.client.rinku."))
+        {
+            return System.getProperty("os.name", "").startsWith("Windows")
+                && FabricLoader.getInstance().getModContainer("rinku")
+                    .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("3.0.5"))
+                    .orElse(false);
+        }
         return true;
     }
 

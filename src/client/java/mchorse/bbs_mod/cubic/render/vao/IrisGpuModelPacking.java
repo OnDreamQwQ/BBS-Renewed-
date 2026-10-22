@@ -10,7 +10,6 @@ import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GL32;
 import org.lwjgl.opengl.GL42;
 import org.lwjgl.opengl.GL43;
@@ -57,31 +56,19 @@ final class IrisGpuModelPacking
             sizes[i] = GL32.glGetInteger64i(GL43.GL_SHADER_STORAGE_BUFFER_SIZE, i);
         }
 
-        /* Iris before 26.1 stores iris_Entity as short3: stride and later offsets are then only
-         * 2-byte aligned and the shader writes bytes into a zeroed buffer (byteMode). */
-        boolean byteMode = format.getVertexSize() % 4 != 0 || !aligned(format);
-        int unit = byteMode ? 1 : 4;
         GpuBuffer output = RenderSystem.getDevice().createBuffer(() -> "bbs-iris-packed-model",
-            GpuBuffer.USAGE_VERTEX, (Math.multiplyExact(count, format.getVertexSize()) + 7) & ~3);
+            GpuBuffer.USAGE_VERTEX, Math.multiplyExact(count, format.getVertexSize()));
         boolean complete = false;
 
         try
         {
-            if (byteMode)
-            {
-                int previousCopy = GL15.glGetInteger(GL42.GL_COPY_WRITE_BUFFER_BINDING);
-                GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, ((GlBuffer) output).handle());
-                GL43.glClearBufferData(GL31.GL_COPY_WRITE_BUFFER, GL30.GL_R32UI, GL30.GL_RED_INTEGER, GL15.GL_UNSIGNED_INT, new int[] {0});
-                GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, previousCopy);
-            }
             GL20.glUseProgram(shader);
-            GL20.glUniform1i(GL20.glGetUniformLocation(shader, "byteMode"), byteMode ? 1 : 0);
-            GL20.glUniform4i(GL20.glGetUniformLocation(shader, "layout0"), format.getVertexSize() / unit,
-                offset(format, "Position", unit), offset(format, "Normal", unit), offset(format, "UV0", unit));
-            GL20.glUniform4i(GL20.glGetUniformLocation(shader, "layout1"), offset(format, "Color", unit),
-                offset(format, "UV1", unit), offset(format, "UV2", unit), offset(format, IrisVertexFormats.ENTITY_ID_ATTRIBUTE, unit));
-            GL20.glUniform4i(GL20.glGetUniformLocation(shader, "layout2"), offset(format, IrisVertexFormats.MID_TEXTURE_ATTRIBUTE, unit),
-                offset(format, IrisVertexFormats.TANGENT_ATTRIBUTE, unit), count, indices == null ? 0 : 1);
+            GL20.glUniform4i(GL20.glGetUniformLocation(shader, "layout0"), format.getVertexSize() / 4,
+                offset(format, "Position"), offset(format, "Normal"), offset(format, "UV0"));
+            GL20.glUniform4i(GL20.glGetUniformLocation(shader, "layout1"), offset(format, "Color"),
+                offset(format, "UV1"), offset(format, "UV2"), offset(format, IrisVertexFormats.ENTITY_ID_ATTRIBUTE));
+            GL20.glUniform4i(GL20.glGetUniformLocation(shader, "layout2"), offset(format, IrisVertexFormats.MID_TEXTURE_ATTRIBUTE),
+                offset(format, IrisVertexFormats.TANGENT_ATTRIBUTE), count, indices == null ? 0 : 1);
             GL20.glUniform4i(GL20.glGetUniformLocation(shader, "context0"), light, overlay, entity, blockEntity);
             GL20.glUniform1i(GL20.glGetUniformLocation(shader, "itemId"), item);
             bind(0, positions);
@@ -111,21 +98,11 @@ final class IrisGpuModelPacking
         }
     }
 
-    private static boolean aligned(VertexFormat format)
-    {
-        for (String attribute : new String[] {"Position", "Normal", "UV0", "Color", "UV1", "UV2",
-            IrisVertexFormats.ENTITY_ID_ATTRIBUTE, IrisVertexFormats.MID_TEXTURE_ATTRIBUTE, IrisVertexFormats.TANGENT_ATTRIBUTE})
-        {
-            if (format.getElement(attribute).offset() % 4 != 0) return false;
-        }
-        return true;
-    }
-
-    private static int offset(VertexFormat format, String attribute, int unit)
+    private static int offset(VertexFormat format, String attribute)
     {
         int offset = format.getElement(attribute).offset();
-        if (offset % unit != 0) throw new IllegalArgumentException("Unaligned Iris attribute " + attribute);
-        return offset / unit;
+        if (offset % 4 != 0) throw new IllegalArgumentException("Unaligned Iris attribute " + attribute);
+        return offset / 4;
     }
 
     private static void bind(int slot, GpuBuffer buffer)

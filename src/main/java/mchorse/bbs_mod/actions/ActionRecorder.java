@@ -17,9 +17,7 @@ public class ActionRecorder
     private int tick;
     private int countdown;
     private int initialTick;
-    //? if >=26.3 {
     private boolean wasSwinging;
-    //?}
 
     public ActionRecorder(Film film, ServerPlayer entity, int tick, int countdown)
     {
@@ -61,6 +59,8 @@ public class ActionRecorder
             return;
         }
 
+        if (clip instanceof mchorse.bbs_mod.actions.types.item.UseItemActionClip use)
+            ItemUseRecording.decorate(use, this.entity);
         clip.tick.set(this.tick);
         clip.duration.set(1);
 
@@ -76,13 +76,9 @@ public class ActionRecorder
             return;
         }
 
-        //? if >=26.3 {
         boolean isSwinging = player.isSwinging();
 
         if (isSwinging && !this.wasSwinging)
-        //?} else {
-        /*if (player.swingTime == -1)
-        *///?}
         {
             this.add(new SwipeActionClip());
 
@@ -95,9 +91,7 @@ public class ActionRecorder
             }
         }
 
-        //? if >=26.3 {
         this.wasSwinging = isSwinging;
-        //?}
         this.tick += 1;
     }
 }

@@ -167,13 +167,12 @@ public class BOBJLoader
                 boneMat.set(mat);
                 boneMat.transpose();
                 bone = new BOBJBone(i++, tokens[1], tokens[2], boneMat);
-                bone.tail.set(tail);
-                bone.restLength = tail.distance(boneMat.getTranslation(new Vector3f()));
                 armature.addBone(bone);
             }
             else if (first.equals("arm_ik"))
             {
-                armature.ikChains.add(BOBJIKChain.parse(tokens));
+                /* IK-Ketten sind in dieser Fassung nicht gebaut: laut melden statt still ignorieren */
+                System.err.println("[BBS] BOBJ: IK-Kette in Armatur " + armature.name + " wird ignoriert (IK nicht verfuegbar)");
             }
             else if (first.equals("an"))
             {
@@ -259,11 +258,13 @@ public class BOBJLoader
     }
 
     /**
-     * Baut je Shape Key eine Bahn im Layout von {@code posData} auf.
+     * Baut je Shape Key seine Deltas im Layout von {@code posData} auf ({@link ShapeDelta}).
      *
      * <p>⛔ posData ist nach FACE-ECKEN aufgefaltet, die Shape-Key-Daten stehen aber je
      * VERTEX da — dieselbe Ecke taucht mehrfach auf. Wer die Bahn ungefaltet uebernimmt,
      * verschiebt die falschen Ecken und das Netz zerreisst.
+     *
+     * <p>Differenz wie zuvor in Verzug: {@code ziel - ruhelage} je Wert, Nullen fallen weg.
      */
     private static void fuelleShapeKeys(CompiledData compiled, BOBJData data, List<Face> faces)
     {
@@ -272,9 +273,13 @@ public class BOBJLoader
             return;
         }
 
+        float[] basis = compiled.posData;
+
         for (Map.Entry<String, Map<Integer, float[]>> eintrag : data.shapeKeys.entrySet())
         {
-            float[] bahn = compiled.posData.clone();
+            int[] index = new int[64];
+            float[] differenz = new float[64];
+            int n = 0;
             int i = 0;
             boolean beruehrt = false;
 
@@ -286,10 +291,24 @@ public class BOBJLoader
 
                     if (lage != null)
                     {
-                        bahn[i * 3] = lage[0];
-                        bahn[i * 3 + 1] = lage[1];
-                        bahn[i * 3 + 2] = lage[2];
                         beruehrt = true;
+
+                        for (int achse = 0; achse < 3; achse++)
+                        {
+                            float d = lage[achse] - basis[i * 3 + achse];
+
+                            if (d != 0F)
+                            {
+                                if (n == index.length)
+                                {
+                                    index = Arrays.copyOf(index, n * 2);
+                                    differenz = Arrays.copyOf(differenz, n * 2);
+                                }
+
+                                index[n] = i * 3 + achse;
+                                differenz[n++] = d;
+                            }
+                        }
                     }
 
                     i++;
@@ -300,7 +319,7 @@ public class BOBJLoader
              * sonst meldet das Modell Namen, die dort nichts bewegen. */
             if (beruehrt)
             {
-                compiled.shapeData.put(eintrag.getKey(), bahn);
+                compiled.shapeData.put(eintrag.getKey(), new ShapeDelta(Arrays.copyOf(index, n), Arrays.copyOf(differenz, n)));
             }
         }
     }
@@ -628,8 +647,8 @@ public class BOBJLoader
         public int[] boneIndexData;
         public int[] indexData;
         public BOBJMesh mesh;
-        /** Je Shape Key eine Bahn IM LAYOUT VON posData — leer, wenn die Datei keine hat. */
-        public final Map<String, float[]> shapeData = new HashMap<>();
+        /** Je Shape Key seine Deltas IM LAYOUT VON posData — leer, wenn die Datei keine hat. */
+        public final Map<String, ShapeDelta> shapeData = new HashMap<>();
 
         public CompiledData(float[] posData, float[] texData, float[] normData, float[] weightData, int[] boneIndexData, int[] indexData, BOBJMesh mesh)
         {

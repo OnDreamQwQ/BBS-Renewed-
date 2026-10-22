@@ -88,7 +88,7 @@ public final class ModelDrawBatch implements AutoCloseable
             RenderSystem.getProjectionMatrixBuffer(), RenderSystem.getShaderFog(),
             RenderSystem.getGlobalSettingsUniform(), BBSRendering.isRenderingWorld()
                 ? RenderSystem.getShaderLights() : UiLicht.scheibe(),
-            texture.view(), texture.sampler(), renderer.overlayTexture().getTextureView(),
+            texture.view(), texture.sampler(), mchorse.bbs_mod.forms.renderers.utils.FormUeberlagerung.view(),
             renderer.lightmap(), smooth));
         return true;
     }

@@ -62,7 +62,7 @@ public final class DavinciPlaceholder
 
     public static File file(String fps)
     {
-        return new File(BBSMod.getSettingsFolder(), "davinci/placeholder-" + fps.replaceAll("[^0-9.]", "_") + ".mp4");
+        return new File(BBSMod.getSettingsFolder(), "davinci/placeholder-green-" + fps.replaceAll("[^0-9.]", "_") + ".mp4");
     }
 
     private static void make(String fps, File file)
@@ -74,7 +74,7 @@ public final class DavinciPlaceholder
             Files.createDirectories(file.getParentFile().toPath());
 
             Process process = new ProcessBuilder(FFMpegUtils.getFFMPEG(), "-v", "error", "-y",
-                "-f", "lavfi", "-i", "color=c=0x2b3440:s=192x108:r=" + fps + ":d=" + SECONDS,
+                "-f", "lavfi", "-i", "color=c=0x00ff00:s=192x108:r=" + fps + ":d=" + SECONDS,
                 "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", temporary.getPath())
                 .redirectErrorStream(true).start();
             String output = new String(process.getInputStream().readAllBytes());

@@ -213,8 +213,13 @@ public final class Blockmodell
                 stapel.mulPose(anzeigeM);
             }
 
-            sammler.submitCustomGeometry(stapel, ebene, (pose, verbraucher) ->
-                viereckeAusMasche(pose, umfaerbungM.apply(verbraucher), toenungM, hellM, overlay, ZUSTAND));
+            /* Freeze Fabric's reusable mesh before the next block is resolved. Keep the existing
+             * fallback lambda signature intact for draws already queued during a live swap. */
+            if (!BlockMaschenAuftrag.einreichen(masche(ZUSTAND), stapel, sammler, ebene, umfaerbungM, toenungM, hellM, overlay))
+            {
+                sammler.submitCustomGeometry(stapel, ebene, (pose, verbraucher) ->
+                    viereckeAusMasche(pose, umfaerbungM.apply(verbraucher), toenungM, hellM, overlay, ZUSTAND));
+            }
 
             if (anzeigeM != null)
             {

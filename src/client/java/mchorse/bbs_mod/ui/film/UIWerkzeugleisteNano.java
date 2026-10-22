@@ -25,6 +25,8 @@ public class UIWerkzeugleisteNano extends UIElement
 
 	private final UIFilmPreview preview;
 	private final NanoFlaeche flaeche;
+	/** Tween-Regler am unteren Viewport-Rand; sein Knopf sitzt hier in der Werkzeuggruppe */
+	public final mchorse.bbs_mod.ui.film.replays.UITweenLeiste tween;
 
 	public UIWerkzeugleisteNano(UIFilmPreview preview)
 	{
@@ -32,6 +34,9 @@ public class UIWerkzeugleisteNano extends UIElement
 		this.flaeche = new NanoFlaeche(this::zeichnen);
 		this.flaeche.relative(this).x(0).y(0).w(1F).h(1F);
 		this.add(this.flaeche);
+		this.tween = new mchorse.bbs_mod.ui.film.replays.UITweenLeiste(preview);
+		this.tween.relative(preview).full(preview);
+		preview.add(this.tween);
 	}
 
 	/** Breite/Hoehe, die die Leiste braucht — der Viewport setzt sie damit selbst. */
@@ -62,7 +67,7 @@ public class UIWerkzeugleisteNano extends UIElement
 	 * das Feld staende nach dem Swap auf 0 — der Hotswap-Waechter lehnt es zu Recht ab. */
 	private static int trennung()
 	{
-		return 4;
+		return 5;
 	}
 
 	/** Abstand der schwebenden Leiste zur Viewport-Kante — muss zu UIFilmPreview passen.
@@ -80,6 +85,7 @@ public class UIWerkzeugleisteNano extends UIElement
 			new Knopf("fly", "Fly mode", 0xCFCFCF, p -> p.flight),
 			new Knopf("onion", "Onion skin", 0xCFCFCF, p -> p.onionSkin),
 			new Knopf("path", "Motion path", 0xCFCFCF, p -> p.motionPath),
+			new Knopf("breakdown", "Tween slider (breakdown)", 0xCFCFCF, p -> p.werkzeuge.tween.knopf),
 			new Knopf("rec", "Record replay", 0xE58F89, p -> p.recordReplay),
 			new Knopf("camera", "Record video", 0xCFCFCF, p -> p.recordVideo),
 		};
@@ -166,9 +172,11 @@ public class UIWerkzeugleisteNano extends UIElement
 	private float knopf(long vg, NanoFlaeche f, float x, float y, float gr, float k,
 		String symbol, String titel, UIIcon ziel, int farbe)
 	{
-		if (f.istHover(titel))
+		boolean an = "breakdown".equals(symbol) && mchorse.bbs_mod.ui.film.replays.UITweenLeiste.offen(this.preview);
+
+		if (an || f.istHover(titel))
 		{
-			NanoStifte.flaecheArgb(vg, x, y, gr, gr, 4F * k, 0x22FFFFFF);
+			NanoStifte.flaecheArgb(vg, x, y, gr, gr, 4F * k, an ? 0x664772B3 : 0x22FFFFFF);
 		}
 
 		/* Asset zuerst; NanoBilder meldet false, wenn die PNG fehlt — dann greift das

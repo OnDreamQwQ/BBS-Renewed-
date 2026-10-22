@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Window.class)
 public class WindowMixin
 {
-    //? if >=26.3 {
     @Inject(method = "handleEvent(Lorg/lwjgl/sdl/SDL_Event;)V", at = @At("HEAD"), cancellable = true, require = 1)
     private void bbs$onlyOwnWindow(org.lwjgl.sdl.SDL_Event event, CallbackInfo info) throws Throwable
     {
@@ -24,7 +23,6 @@ public class WindowMixin
         }
     }
 
-    //?}
     @Shadow
     private int width;
 

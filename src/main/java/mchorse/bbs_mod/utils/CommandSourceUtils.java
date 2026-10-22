@@ -33,11 +33,6 @@ public class CommandSourceUtils
             entity.getRotationVector(),
             level,
             permissions,
-            //? if >=26.3 {
-            //?} else {
-            /*entity.getPlainTextName(),
-            entity.getDisplayName(),
-            *///?}
             level.getServer(),
             entity
         );

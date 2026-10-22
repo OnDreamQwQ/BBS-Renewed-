@@ -25,11 +25,7 @@ public class ChatActionClip extends ActionClip
     {
         for (Player entity : player.level().players())
         {
-            //? if >=26.1 {
             entity.sendSystemMessage(Component.literal(StringUtils.processColoredText(this.message.get())));
-            //?} else {
-            /*entity.displayClientMessage(Component.literal(StringUtils.processColoredText(this.message.get())), false);
-            *///?}
         }
     }
 

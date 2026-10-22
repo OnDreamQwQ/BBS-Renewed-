@@ -344,7 +344,7 @@ public class GizmoRinge
 
         float groesse = BBSSettings.axesScale.get();
         float radius = 0.22F * groesse;
-        float dicke = 0.02F * groesse * BBSSettings.axesThickness.get();
+        float dicke = 0.02F * groesse * BBSSettings.axesThickness.get() * GizmoHover.LINIE; /* visible only; the pick takes billboardZeichnen */
         GehaltenesNetz netz = this.bogen(Axis.Y, radius, dicke, 0F, 360F, r, g, b);
         Matrix4f modellAnsicht = modellAnsicht(stapel);
         org.joml.Vector4f alpha = new org.joml.Vector4f(1F, 1F, 1F, a);

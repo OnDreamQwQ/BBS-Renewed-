@@ -4,15 +4,10 @@ import org.lwjgl.sdl.SDLMouse;
 import mchorse.bbs_mod.graphics.window.Window;
 
 import org.lwjgl.BufferUtils;
-//? if >=26.3 {
 import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLPixels;
 import org.lwjgl.sdl.SDLSurface;
 import org.lwjgl.sdl.SDL_Surface;
-//?} else {
-/*import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWImage;
-*///?}
 
 import java.nio.ByteBuffer;
 
@@ -74,21 +69,13 @@ public final class TransformZeiger
             case MOVE -> moveCursor();
             case SCALE -> scaleCursor();
             case ROTATE -> rotateCursor();
-            //? if >=26.3 {
             default -> SDLMouse.SDL_GetDefaultCursor();
-            //?} else {
-            /*default -> 0L;
-            *///?}
         };
 
-        //? if >=26.3 {
         if (cursor == 0L || !SDLMouse.SDL_SetCursor(cursor))
         {
             throw new IllegalStateException("Cannot set transform cursor: " + SDLError.SDL_GetError());
         }
-        //?} else {
-        /*GLFW.glfwSetCursor(Window.getWindow(), cursor);
-        *///?}
     }
 
     public static void zuruecksetzen()
@@ -100,11 +87,7 @@ public final class TransformZeiger
     {
         if (moveCursor == 0L)
         {
-            //? if >=26.3 {
             moveCursor = SDLMouse.SDL_CreateSystemCursor(SDLMouse.SDL_SYSTEM_CURSOR_MOVE);
-            //?} else {
-            /*moveCursor = GLFW.glfwCreateStandardCursor(GLFW.GLFW_RESIZE_ALL_CURSOR);
-            *///?}
         }
 
         return moveCursor;
@@ -114,11 +97,7 @@ public final class TransformZeiger
     {
         if (scaleCursor == 0L)
         {
-            //? if >=26.3 {
             scaleCursor = SDLMouse.SDL_CreateSystemCursor(SDLMouse.SDL_SYSTEM_CURSOR_EW_RESIZE);
-            //?} else {
-            /*scaleCursor = GLFW.glfwCreateStandardCursor(GLFW.GLFW_RESIZE_EW_CURSOR);
-            *///?}
         }
 
         return scaleCursor;
@@ -174,14 +153,9 @@ public final class TransformZeiger
 
         pixel.flip();
 
-        //? if >=26.3 {
         SDL_Surface abbild = SDLSurface.SDL_CreateSurfaceFrom(groesse, groesse,
             SDLPixels.SDL_PIXELFORMAT_RGBA32, pixel, groesse * 4);
-        //?} else {
-        /*GLFWImage abbild = GLFWImage.create();
-        *///?}
 
-        //? if >=26.3 {
         if (abbild == null)
         {
             throw new IllegalStateException("Cannot create transform cursor image: " + SDLError.SDL_GetError());
@@ -200,10 +174,6 @@ public final class TransformZeiger
         {
             throw new IllegalStateException("Cannot create transform cursor: " + SDLError.SDL_GetError());
         }
-        //?} else {
-        /*abbild.set(groesse, groesse, pixel);
-        rotateCursor = GLFW.glfwCreateCursor(abbild, groesse / 2, groesse / 2);
-        *///?}
 
         return rotateCursor;
     }

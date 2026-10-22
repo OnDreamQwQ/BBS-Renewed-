@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.renderer.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import mchorse.bbs_mod.cubic.render.vanilla.ArmorRenderer;
+import mchorse.bbs_mod.client.renderer.MorphAufschub;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.forms.FormSammler;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -56,13 +57,8 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
          * ctx.getModelManager() gibt es nicht mehr, und der EquipmentAssetManager, den
          * ArmorRenderer inzwischen zusaetzlich braucht, haengt ausschliesslich am Kontext. */
         armorRenderer = new ArmorRenderer(
-            //? if >=1.21.9 {
             new HumanoidModel(ctx.bakeLayer(ModelLayers.PLAYER_ARMOR.legs())),
             new HumanoidModel(ctx.bakeLayer(ModelLayers.PLAYER_ARMOR.chest())),
-            //?} else {
-            /*new HumanoidModel(ctx.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
-            new HumanoidModel(ctx.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),
-            *///?}
             ctx
         );
 
@@ -133,21 +129,8 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
         zustand.ueberlagerung = OverlayTexture.pack(0F, entity.hurtTime > 0 || entity.deathTime > 0);
     }
 
-    //? if >=1.21.9 {
     @Override
     public void submit(ActorRenderState zustand, PoseStack matrices, SubmitNodeCollector sammler, CameraRenderState kamera)
-    //?} else {
-    /*/^* Vor 1.21.9: Vanilla ruft render; abgegeben wird sofort (SofortSammler). ^/
-    @Override
-    public void render(ActorRenderState zustand, PoseStack matrices, net.minecraft.client.renderer.MultiBufferSource puffer, int licht)
-    {
-        zustand.lightCoords = licht;
-        this.submit(zustand, matrices, new mchorse.bbs_mod.compat.gpu.SofortSammler(puffer),
-            net.minecraft.client.renderer.state.LevelRenderState.INSTANZ.cameraRenderState);
-    }
-
-    public void submit(ActorRenderState zustand, PoseStack matrices, SubmitNodeCollector sammler, CameraRenderState kamera)
-    *///?}
     {
         matrices.pushPose();
 
@@ -177,6 +160,11 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
                 FormUtilsClient.render(zustand.form, new FormRenderingContext()
                     .set(FormRenderType.ENTITY, zustand.bbsEntity, matrices, zustand.lightCoords, zustand.ueberlagerung, zustand.teilTick)
                     .camera(Minecraft.getInstance().gameRenderer.mainCamera())));
+
+            /* Like morphs, standalone actors submit collector features here and draw
+             * immediate model geometry again after the world main pass begins. */
+            MorphAufschub.einreichen(zustand.form, zustand.bbsEntity, matrices,
+                zustand.lightCoords, zustand.ueberlagerung, zustand.teilTick);
         }
         finally
         {
@@ -189,11 +177,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
         }
 
         /* Zeichnet den Namensschild-Auftrag; hiess bis 1.21.1 super.render(...). */
-        //? if >=1.21.9 {
         super.submit(zustand, matrices, sammler, kamera);
-        //?} else {
-        /*super.render(zustand, matrices, ((mchorse.bbs_mod.compat.gpu.SofortSammler) sammler).puffer(), zustand.lightCoords);
-        *///?}
     }
 
     protected boolean isVisible(ActorEntity entity)
@@ -236,10 +220,6 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
      */
     public static class ActorRenderState extends EntityRenderState
     {
-        //? if <1.21.9 {
-        /*/^* Vor 1.21.9 traegt EntityRenderState kein Licht; render setzt es hier. ^/
-        public int lightCoords;
-        *///?}
         public final org.joml.Vector3f rootScale = new org.joml.Vector3f(1F);
         /** Die BBS-Form, die statt eines Vanilla-Modells gezeichnet wird. */
         public Form form;

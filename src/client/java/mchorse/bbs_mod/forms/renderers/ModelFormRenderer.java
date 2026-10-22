@@ -16,8 +16,6 @@ import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.ProceduralAnimator;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
-import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
-import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.constraints.ModelConstraintsRuntime;
 /* ⛔ P3-26.2-AUS: import von mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug entfernt —
  * die klasse ist im ausschluss-block von build.gradle stillgelegt. Ihre beiden aufrufe
@@ -159,16 +157,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     {
         ModelInstance model = BBSModClient.getModels().getModel(form.model.get());
 
-        /* Importierte IK-Ketten (arm_ik) landen beim Bind als Vorgabe in form.ik —
-         * ein Form ohne eigene IK-Config bekommt das Rig aus der Modelldatei. */
-        mchorse.bbs_mod.cubic.ik.ModelIKEmbedded.uebernehmen(form, model);
-
-        /* Der importierte Constraint-Graph (rig.json) — ohne ihn sind die Controls Zierrat. */
-        if (model != null && model.model instanceof mchorse.bbs_mod.cubic.model.bobj.BOBJModel bobj)
-        {
-            mchorse.bbs_mod.cubic.ik.RigMechanik.installieren(bobj, form.model.get());
-        }
-
         return model;
     }
 
@@ -204,24 +192,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     private void applyPose(Pose targetPose, Pose pose)
     {
-        for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
-        {
-            PoseTransform poseTransform = targetPose.get(entry.getKey());
-            PoseTransform value = entry.getValue();
-
-            if (!Operation.equals(value.fix, 0))
-            {
-                poseTransform.translate.lerp(value.translate, value.fix);
-                poseTransform.scale.lerp(value.scale, value.fix);
-                poseTransform.lerpRotation(value, value.fix);
-            }
-            else
-            {
-                poseTransform.translate.add(value.translate);
-                poseTransform.scale.add(value.scale).sub(1, 1, 1);
-                poseTransform.addRotation(value);
-            }
-        }
+        targetPose.ueberlagern(pose);
     }
 
     public void resetAnimator()
@@ -263,7 +234,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             return;
         }
 
-        this.animator = model.isProcedural() ? new ProceduralAnimator() : new Animator();
+        this.animator = model.cemAnimation != null ? new mchorse.bbs_mod.cubic.jem.CemAnimator(model.cemAnimation, new mchorse.bbs_mod.cubic.jem.CemVanillaStage(model.cemAnimation.jem), this.form) : model.isProcedural() ? new ProceduralAnimator() : new Animator(); /* a .jem's live program is its animator stage (BBS FS dc150bb3e) */
         this.animator.setup(model, actionsConfig, false);
 
         this.lastConfigs = new ActionsConfig();
@@ -302,7 +273,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             stack.pushPose();
 
-            Matrix4f uiMatrix = getUIMatrix(context, x1, y1, x2, y2);
+            Matrix4f uiMatrix = mchorse.bbs_mod.ui.framework.elements.input.keyframes.KeyVorschauFokus.matrix(this.form, getUIMatrix(context, x1, y1, x2, y2), context, x1, y1, x2, y2); /* G6 key preview zoom */
 
             this.applyTransforms(uiMatrix, context.getTransition());
 
@@ -371,7 +342,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
         // 26.2: turnOn/OffLightLayer entfaellt -- die Lichtkarte ist kein globaler Zustand mehr, sondern Sampler2 des Zeichenaufrufs (siehe SofortZeichner.entityTextur). Wer hier zeichnet, muss sie binden; ein globaler Schalter erreicht die Pipeline nicht.
-        // 26.2: setup/teardownOverlayColor entfaellt -- das Overlay ist kein globaler Zustand mehr, sondern Sampler1 des Zeichenaufrufs (SofortZeichner bindet alle drei).
 
         PoseStack newStack = new PoseStack();
 
@@ -447,11 +417,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             return model.getMaterialTexture(material, materialFallback);
         });
-
-        if (stencilMap == null && !this.renderingArm && this.form != null && this.form.ik.get() instanceof MapType ikMap)
-        {
-            ModelIKDebug.render(newStack, model.model, ikMap, "", this.form.model.get());
-        }
 
         if (stencilMap == null && !this.renderingArm && this.form != null && this.form.physics.get() instanceof MapType physicsMap)
         {
@@ -892,11 +857,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         model.fillStencilMap(context.stencilMap, this.form);
 
-        if (this.form != null)
-        {
-            mchorse.bbs_mod.cubic.ik.ModelIKStencil.renderStencil(context.stack, model.model, this.form.ik.get() instanceof MapType ikMap ? ikMap : null, context.stencilMap, this.form);
-        }
-
         /* Klick-Durchgang der Physik: spiegelt die Attach-Marker in die Auswahl-Maske,
          * damit ein Klick den (oft mesh-losen) Knochen auswaehlt. */
         if (this.form != null && this.form.physics.get() instanceof MapType physicsMap)
@@ -920,7 +880,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             for (BodyPart part : this.form.parts.getAllTyped())
             {
-                Matrix4f matrix = this.bones.get(part.bone.get()).matrix();
+                Matrix4f matrix = part.filterBoneMatrix(this.bones.get(part.bone.get()).matrix()); /* only what the part inherits (BBS FS 14f2ef586) */
                 context.stack.pushPose();
                 if (context.world != null) context.world.pushPose();
                 try
@@ -1010,7 +970,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             if (form != null)
             {
-                Matrix4f matrix = this.bones.get(part.bone.get()).matrix();
+                Matrix4f matrix = part.filterBoneMatrix(this.bones.get(part.bone.get()).matrix()); /* only what the part inherits (BBS FS 14f2ef586) */
 
                 stack.pushPose();
 

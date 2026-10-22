@@ -6,10 +6,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import java.util.Objects;
-//? if <26.3 {
-/*import java.util.Optional;
-import java.util.OptionalDouble;
-*///?}
 
 /**
  * Buendelt aufeinanderfolgende {@link GehaltenesNetz}-Zuege mit demselben Ziel in EINEM
@@ -92,7 +88,6 @@ public final class Sammelpass
 
         schliessen();
 
-        //? if >=26.3 {
         RenderPassDescriptor descriptor = Framebuffer.descriptorFor("bbs-sammelpass", farbZiel, tiefenZiel, bereich);
         if (descriptor == null)
         {
@@ -112,16 +107,6 @@ public final class Sammelpass
             offenGl.restore(); offenGl = null;
             throw failure;
         }
-        //?} else {
-        /*offen = tiefenZiel == null
-            ? RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                () -> "bbs-sammelpass", farbZiel, Optional.empty())
-            : schluessel == null
-                ? RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                    () -> "bbs-sammelpass", farbZiel, Optional.empty(), tiefenZiel, OptionalDouble.empty())
-                : RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                    () -> "bbs-sammelpass", farbZiel, Optional.empty(), tiefenZiel, OptionalDouble.empty(), schluessel);
-        *///?}
         offenFarbe = farbZiel;
         offenTiefe = tiefenZiel;
         offenBereich = schluessel;

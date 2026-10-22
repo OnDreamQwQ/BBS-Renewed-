@@ -9,7 +9,6 @@ import org.joml.Vector3f;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -30,6 +29,7 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 /**
  * How a film edit builds the drag its gizmo and its R/G/S keys run on: the world origin and
@@ -60,7 +60,7 @@ public class FilmGizmoDrag
             return false;
         }
 
-        UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(panel.replayEditor.keyframeEditor);
+        UIPropTransform transform = UIReplayWurzelTransform.filmTransform(panel);
 
         return transform != null && transform.isEditing();
     }
@@ -109,7 +109,7 @@ public class FilmGizmoDrag
             return false;
         }
 
-        UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(panel.replayEditor.keyframeEditor);
+        UIPropTransform transform = UIReplayWurzelTransform.filmTransform(panel);
         GizmoDrag drag = buildFilmGizmoDrag(
             panel,
             panel.getCamera(),
@@ -123,7 +123,7 @@ public class FilmGizmoDrag
 
     public static void configureFilmHotkeyDrag(UIFilmPanel panel, UIContext context)
     {
-        UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(panel.replayEditor.keyframeEditor);
+        UIPropTransform transform = UIReplayWurzelTransform.filmTransform(panel);
 
         if (transform == null)
         {
@@ -173,7 +173,8 @@ public class FilmGizmoDrag
         /* World-space copy/paste only makes sense for an actor's bone in the scene, so the world
          * matrix provider is wired solely for the pose editor's transform (other tracks leave it off
          * and the world context actions stay hidden there). */
-        boolean pose = panel.replayEditor.keyframeEditor.editor instanceof UIPoseKeyframeFactory;
+        boolean pose = panel.replayEditor.keyframeEditor != null
+            && panel.replayEditor.keyframeEditor.editor instanceof UIPoseKeyframeFactory;
 
         transform.worldTransform(pose ? new FilmBoneWorldProvider(panel) : null);
         transform.rotationConstrained(pose ? () -> isFilmBoneRotationConstrained(panel) : null);
@@ -211,9 +212,8 @@ public class FilmGizmoDrag
             return false;
         }
 
-        ModelInstance instance = ModelFormRenderer.getModel(modelForm);
-
-        return instance != null && ModelIKRuntime.isRotationConstrained(instance.model, modelForm, StringUtils.fileName(bone.a));
+        /* IK-Ketten sind in dieser Fassung nicht gebaut: kein Knochen ist durch IK gebunden */
+        return false;
     }
 
     /**
@@ -277,6 +277,10 @@ public class FilmGizmoDrag
             return drag;
         }
 
+        /* Ohne Key am Cursor ist getTransform() bei jedem Aufruf eine neue Kopie: einmal festhalten
+         * und in die Pose einspeisen, sonst laufen die Proben ins Leere (ProbeAmCursor). */
+        Transform probe = transform.getTransform();
+        boolean frei = ProbeAmCursor.frei(panel, transform);
         Supplier<Matrix4f> matrixSampler = () ->
         {
             Form form = entity.getForm();
@@ -284,9 +288,14 @@ public class FilmGizmoDrag
 
             if (form != null)
             {
-                /* Force-apply the perturbed keyframe state to the entity's form 
+                /* Force-apply the perturbed keyframe state to the entity's form
                  * so that FormUtilsClient's matrix cache updates for this sample. */
                 replay.properties.applyProperties(form, tick);
+
+                if (frei)
+                {
+                    ProbeAmCursor.einspeisen(panel, form, probe);
+                }
             }
 
             Matrix4f m = BaseFilmController.getGizmoBoneCompositeMatrix(
@@ -304,9 +313,9 @@ public class FilmGizmoDrag
             return m == null ? new Matrix4f() : m;
         };
 
-        drag.setRotateAxes(GizmoDrag.computeRotateAxes(transform.getTransform(), matrixSampler));
+        drag.setRotateAxes(GizmoDrag.computeRotateAxes(probe, matrixSampler));
         drag.setJacobian(GizmoDrag.computeTranslateJacobian(
-            transform.getTransform(),
+            probe,
             () -> matrixSampler.get().getTranslation(new Vector3f())
         ));
         /* Restore the form to its unperturbed state */

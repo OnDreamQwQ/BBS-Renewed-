@@ -50,12 +50,6 @@ public class IrisTextureWrapper extends AbstractTexture
         this.index = index;
     }
 
-    //? if <1.21.2 {
-    /*/^ Vor 1.21.2 ist load abstrakt; die Huelle laedt nichts selbst, sie loest beim Abfragen auf. ^/
-    @Override
-    public void load(net.minecraft.server.packs.resources.ResourceManager manager)
-    {}
-    *///?}
     @Override
     public GpuTexture getTexture()
     {

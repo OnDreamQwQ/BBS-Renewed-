@@ -26,6 +26,15 @@ public class PNGEncoder
     private static final int[] HEADER = new int[]{137, 80, 78, 71, 13, 10, 26, 10};
 
     private ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    private final int compression;
+
+    public PNGEncoder() { this(8); }
+
+    public PNGEncoder(int compression)
+    {
+        if (compression < 0 || compression > 9) throw new IllegalArgumentException("PNG compression must be 0..9");
+        this.compression = compression;
+    }
 
     public static Vector2i readSize(File file)
     {
@@ -82,13 +91,15 @@ public class PNGEncoder
 
     public static void writeToFile(Pixels pixels, File file) throws IOException
     {
-        PNGEncoder encoder = new PNGEncoder();
+        writeToFile(pixels, file, 8);
+    }
+
+    public static void writeToFile(Pixels pixels, File file, int compression) throws IOException
+    {
+        PNGEncoder encoder = new PNGEncoder(compression);
         byte[] bytes = encoder.encode(pixels);
 
-        FileOutputStream stream = new FileOutputStream(file);
-
-        stream.write(bytes);
-        stream.close();
+        try (FileOutputStream stream = new FileOutputStream(file)) { stream.write(bytes); }
     }
 
     public byte[] encode(Pixels pixels) throws IOException
@@ -143,10 +154,18 @@ public class PNGEncoder
     {
         ByteArrayOutputStream IDAT = new ByteArrayOutputStream();
         ByteArrayOutputStream scanlines = new ByteArrayOutputStream();
+        java.nio.ByteBuffer rgba = pixels.getBuffer().duplicate().clear();
+        byte[] row = pixels.bits == 4 ? new byte[pixels.width * 4] : null;
 
         for (int y = 0; y < pixels.height; y++)
         {
             scanlines.write(0);
+            if (row != null)
+            {
+                rgba.get(row);
+                scanlines.write(row);
+                continue;
+            }
 
             for (int x = 0; x < pixels.width; x++)
             {
@@ -159,14 +178,18 @@ public class PNGEncoder
             }
         }
 
-        Deflater deflater = new Deflater(8);
+        Deflater deflater = new Deflater(this.compression);
         ByteArrayOutputStream finalOutput = new ByteArrayOutputStream();
         DeflaterOutputStream stream = new DeflaterOutputStream(finalOutput, deflater);
 
         byte[] original = scanlines.toByteArray();
-        stream.write(original);
-        stream.finish();
-        stream.flush();
+        try
+        {
+            stream.write(original);
+            stream.finish();
+            stream.flush();
+        }
+        finally { deflater.end(); }
 
         byte[] zipped = finalOutput.toByteArray();
 

@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -53,13 +54,17 @@ public final class DavinciEdits
         }
 
         List<Runnable> writes = new ArrayList<>();
+        /* Videos are replays: when one comes or goes, the replay list and world entities follow. */
+        boolean[] replays = {false};
 
         for (JsonElement element : fields.getAsJsonArray("changed"))
         {
             JsonObject change = element.getAsJsonObject();
-            Clip clip = find(film, change.get("uuid").getAsString());
+            Object clip = find(film, change.get("uuid").getAsString());
 
-            if (clip == null || !DavinciSnapshot.encode(clip).equals(withUuid(change.getAsJsonObject("base"), clip)))
+            if (clip != null && encode(clip).equals(withUuid(change.getAsJsonObject("now"), clip))) continue;
+
+            if (clip == null || !encode(clip).equals(withUuid(change.getAsJsonObject("base"), clip)))
             {
                 conflicts.add(change.get("uuid"));
                 continue;
@@ -72,19 +77,27 @@ public final class DavinciEdits
         for (JsonElement element : fields.getAsJsonArray("removed"))
         {
             JsonObject removal = element.getAsJsonObject();
-            Clip clip = find(film, removal.get("uuid").getAsString());
+            Object clip = find(film, removal.get("uuid").getAsString());
 
             if (clip == null)
             {
                 continue;
             }
-            if (!DavinciSnapshot.encode(clip).equals(withUuid(removal.getAsJsonObject("base"), clip)))
+            if (!encode(clip).equals(withUuid(removal.getAsJsonObject("base"), clip)))
             {
                 conflicts.add(removal.get("uuid"));
                 continue;
             }
 
-            writes.add(() -> film.camera.remove(clip));
+            if (clip instanceof Replay replay)
+            {
+                replays[0] = true;
+                writes.add(() -> film.replays.remove(replay));
+            }
+            else
+            {
+                writes.add(() -> film.camera.remove((Clip) clip));
+            }
         }
 
         JsonArray refused = new JsonArray();
@@ -92,14 +105,25 @@ public final class DavinciEdits
         for (JsonElement element : fields.getAsJsonArray("added"))
         {
             JsonObject sound = element.getAsJsonObject();
-            Link link;
+            if (find(film, sound.get("uuid").getAsString()) != null) continue;
+            Link link = null;
+            String video = null;
 
             /* One sound BBS cannot take (unreadable, ffmpeg missing) is refused on its own: the
              * rest still lands, and the answer still goes out -- without it Resolve would wait
              * for an acknowledgement forever and never take another film. */
             try
             {
-                link = DavinciAdopt.adopt(new File(sound.get("path").getAsString()));
+                File source = new File(sound.get("path").getAsString());
+
+                if ("video".equals(sound.get("kind").getAsString()))
+                {
+                    video = DavinciAdopt.adoptVideo(source);
+                }
+                else
+                {
+                    link = DavinciAdopt.adopt(source);
+                }
             }
             catch (RuntimeException e)
             {
@@ -112,11 +136,22 @@ public final class DavinciEdits
                 continue;
             }
 
+            if (video != null)
+            {
+                String path = video;
+
+                replays[0] = true;
+                writes.add(() -> DavinciFilmSync.bind(DavinciVideos.add(panel, film, path, sound), sound.get("uuid").getAsString()));
+                continue;
+            }
+
+            Link audio = link;
+
             writes.add(() ->
             {
                 Clip clip = film.camera.getFactory().create(Link.bbs("audio"));
 
-                ((AudioClip) clip).audio.set(link);
+                ((AudioClip) clip).audio.set(audio);
                 place(clip, sound);
                 film.camera.addClip(clip);
                 DavinciFilmSync.bind(clip, sound.get("uuid").getAsString());
@@ -132,6 +167,11 @@ public final class DavinciEdits
 
             writes.forEach(Runnable::run);
             applied = writes.size();
+
+            if (replays[0])
+            {
+                DavinciVideos.refresh(panel);
+            }
 
             if (panel.getUndoHandler() != null)
             {
@@ -161,8 +201,22 @@ public final class DavinciEdits
         return result;
     }
 
-    private static void place(Clip clip, JsonObject state)
+    private static JsonObject encode(Object clip)
     {
+        return clip instanceof Replay replay ? DavinciVideos.encode(replay) : DavinciSnapshot.encode((Clip) clip);
+    }
+
+    private static void place(Object target, JsonObject state)
+    {
+        if (target instanceof Replay replay)
+        {
+            DavinciVideos.place(replay, state);
+
+            return;
+        }
+
+        Clip clip = (Clip) target;
+
         clip.layer.set(state.get("layer").getAsInt());
         clip.tick.set(state.get("tick").getAsInt());
         clip.duration.set(state.get("duration").getAsInt());
@@ -181,21 +235,24 @@ public final class DavinciEdits
     }
 
     /** The base as Resolve saw it, completed with what Resolve does not carry for a clip. */
-    private static JsonObject withUuid(JsonObject base, Clip clip)
+    private static JsonObject withUuid(JsonObject base, Object clip)
     {
         JsonObject full = base.deepCopy();
-        JsonObject current = DavinciSnapshot.encode(clip);
+        JsonObject current = encode(clip);
 
         full.addProperty("uuid", DavinciFilmSync.idOf(clip));
-        if (current.has("audio_path"))
+        for (String path : new String[] {"audio_path", "video_path"})
         {
-            full.add("audio_path", current.get("audio_path"));
+            if (current.has(path))
+            {
+                full.add(path, current.get(path));
+            }
         }
 
         return full;
     }
 
-    private static Clip find(Film film, String uuid)
+    private static Object find(Film film, String uuid)
     {
         for (Clip clip : film.camera.get())
         {
@@ -205,7 +262,7 @@ public final class DavinciEdits
             }
         }
 
-        return null;
+        return DavinciVideos.find(film, uuid);
     }
 
     private static JsonObject reject(JsonObject result, String reason)

@@ -15,9 +15,8 @@ public final class VitrailShaderCurveLogik
         if (dev.vitrail.HostReport.otherBackend()) return;
         ShaderCurves.reset(); VitrailCurveSource.reset(); VitrailCurveUniforms.reset();
     }
-    public static ExpandedUnit source(ExpandedUnit unit, boolean partOfALoad)
+    public static ExpandedUnit source(ExpandedUnit unit)
     {
-        if (!partOfALoad) return unit;
         return VitrailCurveSource.transform(unit, VitrailShaderOptions.present() ? VitrailShaderOptions.sliders() : java.util.List.of(),
             BBSSettings.shaderCurvesEnabled.get());
     }

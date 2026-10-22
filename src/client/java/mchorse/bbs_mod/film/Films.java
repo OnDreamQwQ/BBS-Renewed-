@@ -20,11 +20,14 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
+import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
+import org.joml.Vector3d;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -33,6 +36,9 @@ import java.util.Map;
 
 public class Films
 {
+    /** Shortest countdown of a take that teleports onto the replay's mark: the teleport is a server round trip */
+    private static final int TELEPORT_GRACE = 6;
+
     private List<BaseFilmController> controllers = new ArrayList<BaseFilmController>();
     private Recorder recorder;
 
@@ -150,6 +156,12 @@ public class Films
 
     public void startRecording(Film film, int replayId, int tick)
     {
+        this.startRecording(film, replayId, tick, false);
+    }
+
+    /** onMark: only the editor's "Outside" button puts the player on the replay's spot first; the record key starts where one stands (BBS FS a7a70fe3c) */
+    public void startRecording(Film film, int replayId, int tick, boolean onMark)
+    {
         Morph morph = Morph.getMorph(Minecraft.getInstance().player);
         int ab = tick;
 
@@ -167,12 +179,22 @@ public class Films
         this.recorder.aufnahmeAb = ab;
         mchorse.bbs_mod.ui.film.audio.VoiceoverBeiReplay.start(film);
 
+        Replay replay = CollectionUtils.getSafe(film.replays.getList(), replayId);
+        /* The Regie start point already placed the player. Sent before the action recording, so the server's
+         * recorder gets the same (grace-extended) countdown while the teleport makes its round trip (BBS FS 433c5c82e) */
+        Vector3d mark = onMark && replay != null && !film.regie.startGesetzt.get() && BBSSettings.recordingTeleport.get()
+            ? PlayerUtils.teleportToReplay(replay, tick) : null;
+
+        if (mark != null)
+        {
+            this.recorder.countdown = Math.max(this.recorder.countdown, TELEPORT_GRACE);
+            this.recorder.awaitMark(mark);
+        }
+
         if (ClientNetwork.isIsBBSModOnServer())
         {
             ClientNetwork.sendActionRecording(film.getId(), replayId, this.recorder.getTick(), this.recorder.countdown, true);
         }
-
-        Replay replay = CollectionUtils.getSafe(film.replays.getList(), replayId);
 
         if (replay != null)
         {
@@ -320,7 +342,7 @@ public class Films
     {
         /* Placed model blocks first: kept from their submit, drawn in the same pass as the
          * film actors (see ModelBlockEntityRenderer.WELTZUEGE). */
-        mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer.weltzuegeZeichnen();
+        mchorse.bbs_mod.client.renderer.VitrailModelBlockRenderer.renderPending();
 
         /* Hier stand frueher Tiefentest AN vor den Controllern und AUS danach — globaler
          * GL-Zustand fuer Zeichenaufrufe, die diese Methode gar nicht selbst macht,

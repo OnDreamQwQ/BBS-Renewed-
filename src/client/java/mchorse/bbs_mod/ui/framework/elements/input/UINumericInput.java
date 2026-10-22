@@ -311,6 +311,23 @@ public abstract class UINumericInput <T extends UINumericInput<T>> extends UIBas
         this.accept(value, oldValue);
     }
 
+    /**
+     * Set the value from one of this field's own gestures (scroll wheel, negate) that can happen while
+     * the field is typed into: unlike an outside update, it respells the focused text box, otherwise the
+     * number visibly stays put until the field is left (BBS FS b20030537). Not named applyValue:
+     * UISliderTrackpad has one for its drag that would silently override it (BBS FS 73b8b3e4d).
+     */
+    protected void setValueFromGesture(double value)
+    {
+        this.setValueAndNotify(value);
+
+        if (this.textbox.isFocused())
+        {
+            this.updateTextField();
+            this.textbox.moveCursorToEnd();
+        }
+    }
+
     protected void setValueInternal(double value)
     {
         this.value = this.normalize(value);

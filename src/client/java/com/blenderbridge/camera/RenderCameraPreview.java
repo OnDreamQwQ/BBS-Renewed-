@@ -107,21 +107,11 @@ public final class RenderCameraPreview
         boolean previousCanRender = mchorse.bbs_mod.client.BBSRendering.canRender;
         try
         {
-            //? if >=26.1 {
             mc.gameRenderer.mainCamera().update(delta);
             mc.gameRenderer.extract(delta, true);
             mc.gameRenderer.gameRenderState().windowRenderState.width = preview.fbWidth;
             mc.gameRenderer.gameRenderState().windowRenderState.height = preview.fbHeight;
-            //? if >=26.3 {
             mc.gameRenderer.renderLevel();
-            //?} else {
-            /*mc.gameRenderer.renderLevel(mc.getDeltaTracker());
-            *///?}
-            //?} else {
-            /*/^* Vor 26.1 holt renderLevel die Kamera selbst; das Seitenverhaeltnis bleibt das des
-             * Fensters (kein Fenster-Zustand zum Umstellen). *^/
-            mc.gameRenderer.renderLevel(mc.getDeltaTracker());
-            *///?}
             frames++;
             preview.name = "Blender-Kamera";
         }
@@ -134,10 +124,8 @@ public final class RenderCameraPreview
         finally
         {
             rendering = false;
-            //? if >=26.1 {
             mc.gameRenderer.mainCamera().update(delta);
             mc.gameRenderer.extract(delta, true);
-            //?}
             mchorse.bbs_mod.client.BBSRendering.renderingWorld = previousWorld;
             mchorse.bbs_mod.client.BBSRendering.canRender = previousCanRender;
         }

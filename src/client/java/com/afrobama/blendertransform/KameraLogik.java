@@ -33,6 +33,7 @@ public final class KameraLogik
      */
     public static double[] stellung(float teilTick)
     {
+        if (mchorse.bbs_mod.camera.clips.misc.VanillaPlayerCamera.isEvaluating()) return null;
         if (com.blenderbridge.camera.RenderCameraPreview.isRendering())
             return com.blenderbridge.camera.RenderCameraPreview.position();
         CameraController regler = BBSModClient.getCameraController();
@@ -64,6 +65,7 @@ public final class KameraLogik
      */
     public static Float blickwinkel(boolean weltFov, float vanilla)
     {
+        if (mchorse.bbs_mod.camera.clips.misc.VanillaPlayerCamera.isEvaluating()) return null;
         if (com.blenderbridge.camera.RenderCameraPreview.isRendering())
             return com.blenderbridge.camera.RenderCameraPreview.fov();
         GunZoom zoom = BBSModClient.getGunZoom();
@@ -81,6 +83,9 @@ public final class KameraLogik
         }
 
         double fov = regler.getFOV();
+
+        Float hand = weltFov ? null : mchorse.bbs_mod.camera.clips.misc.RecordedViewCamera.handFov();
+        if (hand != null) return hand;
 
         if (!weltFov && !BBSSettings.editorHandSprintFov.get())
         {

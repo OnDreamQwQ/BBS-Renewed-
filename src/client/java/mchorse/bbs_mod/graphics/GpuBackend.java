@@ -1,19 +1,17 @@
 package mchorse.bbs_mod.graphics;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-//? if >=26.1 {
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL31;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties;
 
 import java.lang.reflect.Field;
-//?}
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL31;
 
 /** Access to the actual Minecraft device; never creates another graphics device. */
 public final class GpuBackend
@@ -21,7 +19,6 @@ public final class GpuBackend
     private GpuBackend()
     {}
 
-    //? if >=26.1 {
     private static Object backend()
     {
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
@@ -71,20 +68,6 @@ public final class GpuBackend
         }
     }
 
-    //?} else {
-    /*/^* Vor 26.1 hat Minecraft nur OpenGL; Vulkan-Wege sind dort nicht gebaut (Nutzerentscheid
-     * 2026-10-12: Vulkan erst ab 26.3). *^/
-    public static boolean isOpenGl()
-    {
-        return true;
-    }
-
-    public static boolean isVulkan()
-    {
-        return false;
-    }
-    *///?}
-
     /** RenderPearl DeviceLimits does not expose the uniform-buffer range. */
     public static int maxUniformBufferRange()
     {
@@ -95,7 +78,6 @@ public final class GpuBackend
             return GL11.glGetInteger(GL31.GL_MAX_UNIFORM_BLOCK_SIZE);
         }
 
-        //? if >=26.1 {
         try (MemoryStack stack = MemoryStack.stackPush())
         {
             VkPhysicalDeviceProperties properties = VkPhysicalDeviceProperties.calloc(stack);
@@ -103,8 +85,5 @@ public final class GpuBackend
 
             return properties.limits().maxUniformBufferRange();
         }
-        //?} else {
-        /*throw new IllegalStateException("Kein OpenGL-Geraet");
-        *///?}
     }
 }

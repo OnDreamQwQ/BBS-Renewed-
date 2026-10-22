@@ -515,6 +515,9 @@ public abstract class UIModelRenderer extends UIElement
          * ebenfalls unsichtbar. Es fehlt genau so viel wie vorher, nur ohne Absturz. */
         if (GITTER_UEBER_BILD_IM_BILD)
         {
+            net.minecraft.client.gui.navigation.ScreenRectangle gitterFlaeche =
+                mchorse.bbs_mod.ui.framework.UISkala.nachMinecraft(this.area);
+
             context.batcher.bildImBild(new VorschauGitterZustand(
                 /* ⭐ PROJEKTION x ANSICHT, nicht nur die Ansicht (2026-08-01 gemessen).
                  *
@@ -530,14 +533,12 @@ public abstract class UIModelRenderer extends UIElement
                  * und die Verschiebung um die Kameraposition (siehe renderModel). */
                 new Matrix4f(this.camera.projection),
                 new Matrix4f(matrix4f),
-                this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                gitterFlaeche.left(), gitterFlaeche.top(), gitterFlaeche.right(), gitterFlaeche.bottom(),
                 /* ⚠️ NICHT null: blitTexture reicht scissorArea an den BlitRenderState
                  * durch. Ob null dort erlaubt ist, ist ungeprueft -- also lieber der
                  * echte Bereich, der ohnehin richtig waere. */
-                new net.minecraft.client.gui.navigation.ScreenRectangle(
-                    this.area.x, this.area.y, this.area.w, this.area.h),
-                new net.minecraft.client.gui.navigation.ScreenRectangle(
-                    this.area.x, this.area.y, this.area.w, this.area.h)));
+                gitterFlaeche,
+                gitterFlaeche));
         }
     }
 }

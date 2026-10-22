@@ -32,7 +32,8 @@ public class ActionManager
 
     public void tick()
     {
-        this.players.removeIf((player) ->
+        /* Jede Wiedergabe tickt im Arbeitsplatz, der sie angestossen hat (geschichteter Server-Code, gemeinsamer Client) */
+        this.players.removeIf((player) -> mchorse.bbs_mod.network.ServerKontext.in(player.kontext, () ->
         {
             boolean tick = player.tick();
 
@@ -47,7 +48,7 @@ public class ActionManager
             }
 
             return tick;
-        });
+        }));
 
         for (Map.Entry<ServerPlayer, ActionRecorder> entry : this.recorders.entrySet())
         {
@@ -93,6 +94,7 @@ public class ActionManager
 
     public ActionPlayer play(ServerPlayer serverPlayer, ServerLevel world, Film film, int tick, int countdown, int exception, PlayerType type)
     {
+        EditorObserverProtection.register();
         if (film != null)
         {
             ActionPlayer player = new ActionPlayer(serverPlayer, world, film, tick, countdown, exception, type);
@@ -123,15 +125,20 @@ public class ActionManager
         }
     }
 
+    public boolean isEditorObserver(net.minecraft.world.entity.LivingEntity entity)
+    {
+        for (ActionPlayer player : this.players)
+        {
+            if (player.isEditorObserver(entity)) return true;
+        }
+        return false;
+    }
+
     /* Actions recording */
 
     public void startRecording(Film film, ServerPlayer entity, int tick, int countdown, int replayId)
     {
-        //? if >=1.21.6 {
         ActionPlayer play = this.play(entity, entity.level(), film, tick, countdown, replayId, PlayerType.RECORDING);
-        //?} else {
-        /*ActionPlayer play = this.play(entity, entity.serverLevel(), film, tick, countdown, replayId, PlayerType.RECORDING);
-        *///?}
 
         play.stopDamage = false;
 
@@ -158,11 +165,7 @@ public class ActionManager
         ActionRecorder remove = this.recorders.remove(entity);
 
         this.stop(remove.getFilm().getId());
-        //? if >=1.21.6 {
         this.stopDamage(entity.level());
-        //?} else {
-        /*this.stopDamage(entity.serverLevel());
-        *///?}
 
         return remove;
     }

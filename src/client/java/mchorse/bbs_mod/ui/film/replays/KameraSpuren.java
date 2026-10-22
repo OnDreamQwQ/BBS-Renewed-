@@ -329,7 +329,9 @@ public class KameraSpuren implements SpurZeiger
     {
         Clips clips = this.clips();
 
-        if (clips == null)
+        /* Not in the ruler band: a scrolled dope sheet lifts the bars' hit box under it, and a click
+         * meant for the playhead picked the camera clip instead (2026-10-16) */
+        if (clips == null || mouseY < this.ansicht.graphArea.y + mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph.TOP_MARGIN)
         {
             return null;
         }

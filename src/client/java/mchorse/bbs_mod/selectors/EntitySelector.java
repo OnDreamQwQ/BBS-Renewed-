@@ -74,11 +74,7 @@ public class EntitySelector implements IMapSerializable
 
     private boolean compare(CompoundTag source, CompoundTag base)
     {
-        //? if >=1.21.5 {
         for (String key : source.keySet())
-        //?} else {
-        /*for (String key : source.getAllKeys())
-        *///?}
         {
             Tag a = source.get(key);
             Tag b = base.get(key);

@@ -114,17 +114,10 @@ public final class SkyFreezeCommand
          *  Level.getDefaultClockTime() ist exakt clockManager().getTotalTicks(
          *  defaultClock) (im Bytecode nachgesehen), setTotalTicks ist also der
          *  passende Gegenpart -- kein Vermischen von Tageszeit und Gesamtticks. */
-        //? if >=26.1 {
         long now = world.getDefaultClockTime();
 
         world.dimensionType().defaultClock().ifPresent(
             uhr -> world.clockManager().setTotalTicks(uhr, world.getDefaultClockTime()));
-        //?} else {
-        /*/^* Vor 26.1 steht die Zeit an der Welt selbst (setDayTime). *^/
-        long now = world.getDayTime();
-
-        world.setDayTime(now);
-        *///?}
 
         /* 3. Force-clear the sky. setWeatherParameters takes TICKS for
          *  the clear-duration arg (the vanilla /weather command converts
@@ -136,12 +129,7 @@ public final class SkyFreezeCommand
          *  (so ruft WeatherCommand.setClear sie auch auf). Sie wirkt jetzt auf
          *  ALLE Welten des Servers statt nur auf diese -- fuer einen Dreh ist das
          *  die gewollte Wirkung, aber es ist ein Unterschied zum Vorher. */
-        //? if >=26.1 {
         server.setWeatherParameters(CLEAR_DURATION_TICKS, 0, false, false);
-        //?} else {
-        /*/^* Vor 26.2 sitzt die Methode an der Welt (wirkt nur auf diese). *^/
-        world.setWeatherParameters(CLEAR_DURATION_TICKS, 0, false, false);
-        *///?}
 
         final long timeFinal = now;
         src.sendSuccess(() -> Component.literal(

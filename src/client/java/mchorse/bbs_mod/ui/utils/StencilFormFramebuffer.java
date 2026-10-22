@@ -136,6 +136,22 @@ public class StencilFormFramebuffer
         return ausPaar(this.hervorhebungsbilder, quelle);
     }
 
+    /** Arbeitsplatz geschlossen: die eigenen Bildpaare loeschen (der Puffer selbst gehoert dem FramebufferManager). */
+    public void freigeben()
+    {
+        for (Texture[] paar : new Texture[][] {this.zwischenbilder, this.hervorhebungsbilder})
+        {
+            for (int i = 0; paar != null && i < paar.length; i++)
+            {
+                if (paar[i] != null)
+                {
+                    paar[i].delete();
+                    paar[i] = null;
+                }
+            }
+        }
+    }
+
     /**
      * Die im aktuellen Bild gueltige Textur aus einem Paar holen und auf Quellgroesse bringen.
      *

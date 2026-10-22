@@ -125,7 +125,6 @@ public class GehaltenesNetz implements AutoCloseable
         return this.zustand.vertexCount();
     }
 
-    //? if >=26.1 {
     /** Stock feature execution over the actual retained buffers, without reinterpreting vertices. */
     public net.minecraft.client.renderer.StagedVertexBuffer.ExecuteInfo execution(RenderPipeline pipeline)
     {
@@ -151,15 +150,9 @@ public class GehaltenesNetz implements AutoCloseable
             indices = sequential.getBuffer(this.zustand.indexCount());
             type = sequential.type();
         }
-        //? if >=26.3 {
         return new net.minecraft.client.renderer.StagedVertexBuffer.ExecuteInfo(this.eckenAnsicht.buffer(),
             indices, type, baseVertex, firstIndex, this.zustand.indexCount(), this.zustand.primitiveTopology());
-        //?} else {
-        /*return new net.minecraft.client.renderer.StagedVertexBuffer.ExecuteInfo(this.eckenAnsicht.buffer(),
-            indices, type, baseVertex, firstIndex, this.zustand.indexCount());
-        *///?}
     }
-    //?}
 
     /**
      * Zeichnet das Netz in einem eigenen Durchgang.

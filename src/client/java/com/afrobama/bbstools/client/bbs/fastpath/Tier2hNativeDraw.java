@@ -170,16 +170,20 @@ final class Tier2hNativeDraw
         var game = net.minecraft.client.Minecraft.getInstance().gameRenderer;
         long phaseG = System.nanoTime();
         var drawnMeshes = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Tier2hNativeMesh, Boolean>());
-        Tier2hNativeGpuTimer.begin(pass);
+        if (!PREPARED.isEmpty())
+        {
+            /* Vitrail resumes its suspended pass on the first normal draw-state call. */
+            pass.setPipeline(shader);
+            Tier2hNativeGpuTimer.begin(pass);
+        }
         for (Draw draw : PREPARED)
         {
             Tier2hNativeMesh mesh = draw.mesh;
             Tier2hNativeMesh.Chunk chunk = draw.chunk;
-            pass.setPipeline(shader);
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
             pass.setUniform("Sampler0", chunk.diffuse, chunk.sampler);
-            pass.setUniform("Sampler1", game.overlayTexture().getTextureView(), linear);
+            pass.setUniform("Sampler1", mchorse.bbs_mod.forms.renderers.utils.FormUeberlagerung.view(), linear);
             pass.setUniform("Sampler2", game.lightmap(), linear);
             pass.setUniform("BoneTex", chunk.vat ? mesh.atlas.view() : chunk.palette.view(), nearest);
             pass.setVertexBuffer(0, mesh.vertices.slice());

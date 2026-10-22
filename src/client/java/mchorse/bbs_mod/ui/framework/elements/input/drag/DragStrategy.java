@@ -24,8 +24,8 @@ import java.io.IOException;
  * ({@link DragStrategyFactory}), feeds it the cursor each frame, and drops it
  * when the edit ends — so no state leaks between modes or between gestures.
  *
- * <p>{@link #begin} anchors the gesture at the cursor and is re-invoked on
- * every cursor wrap, so implementations must be idempotent with respect to
+ * <p>{@link #begin} anchors the virtual cursor and may run again when mouse
+ * control resumes after numeric input, so implementations must preserve
  * their accumulated amounts (fold or keep them; never reset the user's
  * progress).
  */
@@ -95,7 +95,7 @@ public abstract class DragStrategy
         return this.op;
     }
 
-    /** Anchor the gesture at the cursor. Re-invoked on cursor wraps. */
+    /** Anchor at the virtual cursor, also when mouse control resumes after numeric input. */
     public abstract void begin(int mouseX, int mouseY);
 
     /** Advance the gesture from the cursor position. */

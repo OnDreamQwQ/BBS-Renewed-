@@ -107,11 +107,6 @@ public class BOBJModel implements IModel
     @Override
     public void resetPose()
     {
-        if (this.armature.zwang instanceof mchorse.bbs_mod.cubic.ik.RigMechanik rig)
-        {
-            rig.treiber.regler.reset();
-        }
-
         for (BOBJBone orderedBone : this.armature.orderedBones)
         {
             orderedBone.reset();
@@ -129,11 +124,6 @@ public class BOBJModel implements IModel
         for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
         {
             PoseTransform transform = entry.getValue();
-            if (this.armature.zwang instanceof mchorse.bbs_mod.cubic.ik.RigMechanik rig)
-            {
-                transform.rigProperties.forEach((property, value) ->
-                    rig.treiber.regler.setze(entry.getKey(), property, value));
-            }
             BOBJBone bone = this.armature.bones.get(entry.getKey());
 
             if (bone == null)
@@ -144,10 +134,6 @@ public class BOBJModel implements IModel
             if (transform.fix > 0F)
             {
                 bone.transform.lerp(Transform.DEFAULT, transform.fix);
-
-                /* fix blends toward rest, so a composed orientation from earlier layers no longer applies —
-                 * drop it and let composeOrient below re-seed from the fix-lerped euler. */
-                bone.orient = null;
             }
 
             // TODO: bone.lighting = transform.lighting;
@@ -157,24 +143,12 @@ public class BOBJModel implements IModel
 
             if (transform.rotationMode == Transform.RotationMode.QUATERNION)
             {
-                /* Quaternion pose: seed orient from the euler so far, compose the
-                 * pose quaternion straight in (gimbal-free), keep the euler readback
-                 * for gizmo/IK. Mirrors Model.applyPose. */
-                if (bone.orient == null)
-                {
-                    bone.orient = bone.eulerQuaternion(bone.transform.rotate);
-                }
-
-                bone.orient.mul(transform.createRotation());
-                bone.transform.rotate.add(bone.eulerAus(transform.quat, new Vector3f(), new Vector3f()));
+                /* BOBJ-Knochen drehen hier nur ueber Euler (ZYX): Quaternion-Pose als Euler addieren */
+                bone.transform.rotate.add(Matrices.toCompatibleEulerZYXRadians(transform.createRotation(), new Vector3f(), new Vector3f()));
             }
             else
             {
                 bone.transform.rotate.add(transform.rotate);
-
-                /* Compose the pose rotation into the orientation quaternion (radians). */
-                /* In Blenders Euler-Ordnung DIESES Knochens (Rigifys Tweaks: ZXY), nicht fest XYZ. */
-                bone.composeOrient(bone.eulerQuaternion(transform.rotate));
             }
         }
     }

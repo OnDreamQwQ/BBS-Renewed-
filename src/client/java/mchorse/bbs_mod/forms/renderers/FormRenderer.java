@@ -185,7 +185,7 @@ public abstract class FormRenderer <T extends Form>
         boolean pushed = false;
         try
         {
-            if (!this.form.visible.get()) return;
+            if (!this.form.visible.get() || (context.isPicking() && !this.form.pickable.get())) return; /* not pickable: left out of the pick buffer (BBS FS d68bc63c7) */
             context.stack.pushPose();
             if (context.world != null) context.world.pushPose();
             pushed = true;
@@ -194,7 +194,10 @@ public abstract class FormRenderer <T extends Form>
             float lf = 1F - MathUtils.clamp(this.form.lighting.get(), 0F, 1F);
             int u = (int) Lerps.lerp(context.light & 65535, net.minecraft.util.LightCoordsUtil.pack(15, 0), lf);
             context.light = u | context.light & 0xFFFF0000;
+            int overlay = context.overlay;
+            context.overlay = mchorse.bbs_mod.forms.renderers.utils.FormUeberlagerung.overlay(this.form, overlay);
             this.render3D(context);
+            context.overlay = overlay;
             if (context.isPicking()) this.updateStencilMap(context);
             this.renderBodyParts(context);
         }

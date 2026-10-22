@@ -143,7 +143,6 @@ public final class TimeOfDayCommand
              * der Befehl es als Fehlschlag und der Aufrufer sagt es dem Nutzer.
              * ⚠️ Und die Uhr ist geteilt: alle Dimensionen, die dieselbe Uhr fuehren, springen
              * mit — vorher stand die Zeit an der einzelnen Welt. */
-            //? if >=26.1 {
             java.util.Optional<net.minecraft.core.Holder<net.minecraft.world.clock.WorldClock>> uhr = world.dimensionType().defaultClock();
 
             if (uhr.isEmpty())
@@ -154,10 +153,6 @@ public final class TimeOfDayCommand
             }
 
             world.clockManager().setTotalTicks(uhr.get(), time);
-            //?} else {
-            /*/^* Vor 26.1 steht die Zeit an der Welt selbst; jede Dimension hat eine. *^/
-            world.setDayTime(time);
-            *///?}
             return true;
         }
         catch (LinkageError directFail)

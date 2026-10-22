@@ -3,9 +3,7 @@ package mchorse.bbs_mod.graphics;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
-//? if >=1.21.6 {
 import mchorse.bbs_mod.mixin.client.LevelRendererAccessor;
-//?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
@@ -79,11 +77,7 @@ public final class Projektion
      */
     public static void setzen(Matrix4f matrix, ProjectionType art)
     {
-        //? if >=1.21.6 {
         RenderSystem.setProjectionMatrix(hochladen(matrix), art);
-        //?} else {
-        /*RenderSystem.setProjectionMatrix(matrix, art);
-        *///?}
     }
 
     /**
@@ -179,13 +173,9 @@ public final class Projektion
      */
     public static Matrix4f lesen()
     {
-        //? if >=1.21.6 {
         LevelRenderer zeichner = Minecraft.getInstance().levelRenderer;
 
         return ((LevelRendererAccessor) zeichner).bbs$getLevelRenderState().cameraRenderState.projectionMatrix;
-        //?} else {
-        /*return new Matrix4f(RenderSystem.getProjectionMatrix());
-        *///?}
     }
 
     private Projektion()

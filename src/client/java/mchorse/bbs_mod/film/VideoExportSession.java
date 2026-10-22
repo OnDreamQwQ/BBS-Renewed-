@@ -302,7 +302,7 @@ public abstract class VideoExportSession
             {
                 /* With a post pass ahead the file isn't final yet - the completion
                  * sound and the folder opening wait until the audio is merged */
-                recorder.stopRecording(!postPass);
+                recorder.stopRecording(!postPass && this.finishEffects());
             }
             catch (Exception e)
             {}
@@ -311,7 +311,11 @@ public abstract class VideoExportSession
         if (postPass)
         {
             this.finishCapturedSounds(capture, recordedFrames);
-            recorder.playFinishEffects();
+
+            if (this.finishEffects())
+            {
+                recorder.playFinishEffects();
+            }
         }
         else if (this.deferredAudioFile != null)
         {
@@ -497,6 +501,12 @@ public abstract class VideoExportSession
      */
     protected abstract boolean prepare();
 
+    /** Completion sound and folder opening; off for renders nobody asked to watch. */
+    protected boolean finishEffects()
+    {
+        return true;
+    }
+
     /**
      * Apply the capture target (e.g. switch the renderer to the export size).
      * Called for both the immediate and the delayed path.
@@ -528,6 +538,12 @@ public abstract class VideoExportSession
     }
 
     /** Invoked right after the recorder starts (e.g. resume playback). */
+    /** Base name of the video being recorded, null until recording starts; still set in teardown. */
+    protected String getRecordingName()
+    {
+        return this.movieName;
+    }
+
     protected abstract void onRecordingStarted();
 
     /** Whether the recording has reached its natural end. */

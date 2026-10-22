@@ -4,12 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 import net.minecraft.client.Minecraft;
-//? if >=26.3 {
 import org.lwjgl.sdl.SDLMouse;
 import org.lwjgl.sdl.SDLKeyboard;
-//?} else {
-/*import org.lwjgl.glfw.GLFW;
-*///?}
 
 /**
  * Tracks whether the user is actively editing (not AFK) for the film's {@code time_spent_active} counter.
@@ -72,29 +68,16 @@ public final class FilmEditorUserActivity
             return true;
         }
 
-        //? if >=26.3 {
         if (SDLMouse.nSDL_GetMouseState(0L, 0L) != 0)
         {
             return true;
         }
-        //?} else {
-        /*long handle = Minecraft.getInstance().getWindow().handle();
-
-        for (int b = 0; b <= GLFW.GLFW_MOUSE_BUTTON_LAST; b++)
-        {
-            if (GLFW.glfwGetMouseButton(handle, b) == GLFW.GLFW_PRESS)
-            {
-                return true;
-            }
-        }
-        *///?}
 
         if (context.getKeyAction() != KeyAction.RELEASED && context.getKeyCode() != InputConstants.UNKNOWN.getValue())
         {
             return true;
         }
 
-        //? if >=26.3 {
         java.nio.ByteBuffer keys = SDLKeyboard.SDL_GetKeyboardState();
 
         for (int key = 0; key < keys.remaining(); key++)
@@ -104,17 +87,6 @@ public final class FilmEditorUserActivity
                 return true;
             }
         }
-        //?} else {
-        /*long window = Minecraft.getInstance().getWindow().handle();
-
-        for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++)
-        {
-            if (GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS)
-            {
-                return true;
-            }
-        }
-        *///?}
 
         return false;
     }

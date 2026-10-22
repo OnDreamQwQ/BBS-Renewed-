@@ -106,6 +106,7 @@ public class FormUtilsClient
     static
     {
         register(BillboardForm.class, BillboardFormRenderer::new);
+        mchorse.bbs_mod.video.VideoForms.register();
         register(ExtrudedForm.class, ExtrudedFormRenderer::new);
         register(LabelForm.class, LabelFormRenderer::new);
         register(ModelForm.class, ModelFormRenderer::new);
@@ -173,7 +174,7 @@ public class FormUtilsClient
             return renderer;
         }
 
-        IFormRendererFactory factory = map.get(form.getClass());
+        IFormRendererFactory factory = (IFormRendererFactory) mchorse.bbs_mod.client.AddonRegister.nachKlasse((java.util.Map) map, form.getClass());
 
         if (factory != null)
         {
@@ -203,6 +204,8 @@ public class FormUtilsClient
 
     public static void render(Form form, FormRenderingContext context)
     {
+        if (FormRenderLast.postpone(form, context)) return;
+
         FormRenderer renderer = getRenderer(form);
         boolean nativeTraversal = mchorse.bbs_mod.integrations.vitrail.VitrailAttachmentCapture.traversing();
         if (renderer == null && nativeTraversal)
@@ -218,6 +221,7 @@ public class FormUtilsClient
             com.mojang.blaze3d.vertex.PoseStack.Pose oben = context.stack == null ? null : context.stack.last();
             currentForm.push(form);
             boolean entered = false, completed = false;
+            mchorse.bbs_mod.api.client.events.FormRenderEvents.BEFORE.invoker().onFormRender(form, context);
             try
             {
                 if (nativeTraversal)
@@ -270,6 +274,8 @@ public class FormUtilsClient
                  * die erste durchgereichte exception den formen-stapel dauerhaft verschoben. */
                 currentForm.pop();
                 if (entered) mchorse.bbs_mod.integrations.vitrail.VitrailAttachmentCapture.leave(completed);
+                /* After the catch: whoever pushed something in BEFORE gets to pop it even when the renderer threw */
+                mchorse.bbs_mod.api.client.events.FormRenderEvents.AFTER.invoker().onFormRender(form, context);
             }
         }
     }

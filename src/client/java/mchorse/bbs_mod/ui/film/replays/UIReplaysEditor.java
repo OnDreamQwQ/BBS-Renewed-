@@ -9,7 +9,6 @@ import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsConfig;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsIO;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -67,7 +66,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -113,7 +111,6 @@ public class UIReplaysEditor extends UIElement
     private Replay replay;
     private boolean settingReplay;
     Pair<Form, String> pendingPick;
-    private final CtrlGriff ctrlGriff = new CtrlGriff();
     private boolean timelineVisible = true;
     private boolean propertiesVisible = true;
     private Set<String> keys = new LinkedHashSet<>();
@@ -254,7 +251,7 @@ public class UIReplaysEditor extends UIElement
             return;
         }
 
-        context.batcher.clip(area.x, area.y, area.ex(), rulerBottom, context);
+        context.batcher.clip(area.x, area.y, area.w, rulerBottom - area.y, context);
 
         renderRulerAudio(context, keyframes, camera, clipOffset, area, rulerBottom);
         renderRulerClipGradient(context, keyframes, clipsPanel, clipOffset, area, rulerBottom);
@@ -629,13 +626,10 @@ public class UIReplaysEditor extends UIElement
 
         Set<String> disabled = BBSSettings.disabledSheets.get();
 
+        sheets.removeIf((v) -> !this.allMode && categoryOf(v) != this.category);
+        boolean hadTracks = !sheets.isEmpty(); /* if the track filter empties the tab, keep the timeline: the filter lives in its menu (BBS FS a86b0688e) */
         sheets.removeIf((v) ->
         {
-            if (!this.allMode && categoryOf(v) != this.category)
-            {
-                return true;
-            }
-
             String filterKey = getSheetFilterKey(v);
 
             for (String s : disabled)
@@ -677,7 +671,7 @@ public class UIReplaysEditor extends UIElement
             lastForm = form;
         }
 
-        if (!sheets.isEmpty())
+        if (!sheets.isEmpty() || hadTracks)
         {
             this.keyframeEditor = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.filmPanel.cameraEditor, consumer).absolute())
                 .target(mchorse.bbs_mod.ui.film.ZeitleisteZweig.keyframeHost(this.filmPanel))
@@ -686,12 +680,6 @@ public class UIReplaysEditor extends UIElement
             this.keyframeEditor.setUndoId("replay_keyframe_editor");
 
             this.layoutBottomToggles();
-
-            /* Reset */
-            if (lastEditor != null)
-            {
-                this.keyframeEditor.view.copyViewport(lastEditor);
-            }
 
             /* Kamera-Clips als Balken unter den Spuren (4.54); Klicks nur, wenn kein Keyframe sie nahm. */
             this.keyframeEditor.view.spuren = new KameraSpuren(this.keyframeEditor.view, this.filmPanel.cameraEditor).dock(this.keyframeEditor, this);
@@ -702,8 +690,7 @@ public class UIReplaysEditor extends UIElement
             {
                 if (this.replay.form.get() instanceof ModelForm modelForm)
                 {
-                    int mouseY = this.getContext().mouseY;
-                    UIKeyframeSheet sheet = this.keyframeEditor.view.getGraph().getSheet(mouseY);
+                    UIKeyframeSheet sheet = this.keyframeEditor.view.getGraph().getSheet(this.getContext().mouseY);
 
                     if (sheet != null && sheet.channel.getFactory() == KeyframeFactories.POSE && sheet.id.equals("pose"))
                     {
@@ -749,18 +736,9 @@ public class UIReplaysEditor extends UIElement
                             this.updateChannelsList();
                         });
                     }
-
-                    List<String> controllers = ModelIKRuntime.getControllers(ModelFormRenderer.getModel(modelForm));
-                    if (!controllers.isEmpty())
-                    {
-                        menu.action(Icons.CLOSE, UIKeys.FILM_REPLAY_CONTEXT_CLEAR_IK, () ->
-                        {
-                            UIReplaysEditorUtils.clearIKTracks(this.replay, modelForm);
-                            this.updateChannelsList();
-                        });
-                    }
                 }
 
+                SpurGruppen.overlayAnbieten(menu, this.keyframeEditor.view.getGraph().getSheet(this.getContext().mouseY), this::updateChannelsList);
                 if (this.keyframeEditor.view.getGraph() instanceof UIKeyframeDopeSheet)
                 {
                     menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, () ->
@@ -805,20 +783,24 @@ public class UIReplaysEditor extends UIElement
 
         this.resize();
 
-        if (this.keyframeEditor != null && lastEditor == null)
+        /* Restore after inserting and laying out every row: an empty list clamps the saved scroll. */
+        if (this.keyframeEditor != null && lastEditor != null)
         {
-            this.keyframeEditor.view.resetView();
+            this.keyframeEditor.view.copyViewport(lastEditor);
         }
+
+        if (this.keyframeEditor != null && lastEditor == null) this.keyframeEditor.view.resetView();
+        else if (this.keyframeEditor != null) mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.MehrspurGraph.uebernehmen(lastEditor, this.keyframeEditor.view);
     }
 
     private void collectCuratedSheets(List<UIKeyframeSheet> sheets)
     {
-        for (String key : ReplayKeyframes.CURATED_CHANNELS)
+        for (String key : mchorse.bbs_mod.film.replays.ReplayZustaende.curatedChannels(this.replay.keyframes))
         {
             BaseValue value = this.replay.keyframes.get(key);
             KeyframeChannel channel = (KeyframeChannel) value;
 
-            sheets.add(new UIKeyframeSheet(getColor(key), false, channel, null).icon(SpurFarben.icon(key)));
+            sheets.add(new UIKeyframeSheet(key, SpurGruppen.trackTitle(key), getColor(key), false, channel, null).icon(SpurFarben.icon(key)));
         }
     }
 
@@ -964,15 +946,15 @@ public class UIReplaysEditor extends UIElement
         List<UIKeyframeSheet> orderedFormSheets = new ArrayList<>(formSheets);
         formSheets.clear();
 
-        if (form instanceof ModelForm modelForm)
+        if (form instanceof mchorse.bbs_mod.forms.forms.IPosedForm)
         {
             List<UIKeyframeSheet> materialSheets = new ArrayList<>();
-            UIReplaysEditorUtils.addMaterialTextureSheets(modelForm, this.replay.properties, materialSheets);
+            if (form instanceof ModelForm modelForm) UIReplaysEditorUtils.addMaterialTextureSheets(modelForm, this.replay.properties, materialSheets);
             orderedFormSheets.addAll(materialSheets);
 
             List<UIKeyframeSheet> boneSheets = new ArrayList<>();
             Map<String, Integer> depthBySheetId = new HashMap<>();
-            UIReplaysEditorUtils.addBoneTrackSheets(modelForm, this.replay.properties, boneSheets, depthBySheetId);
+            if (form instanceof ModelForm modelForm) UIReplaysEditorUtils.addBoneTrackSheets(modelForm, this.replay.properties, boneSheets, depthBySheetId); else MobKnochenSpuren.hinzufuegen(form, this.replay.properties, boneSheets, depthBySheetId);
 
             for (UIKeyframeSheet boneSheet : boneSheets)
             {
@@ -1141,21 +1123,12 @@ public class UIReplaysEditor extends UIElement
         }
 
         StencilFormFramebuffer stencil = this.filmPanel.getController().getStencil();
-        if (area.isInside(context) && mchorse.bbs_mod.cubic.render.RigFremd.klick(this.filmPanel, context, area, stencil.hasPicked())) return true;
         /* Orbit: Links-Drag rotiert auch ueber Formen — Auswahl erst beim Release (Klick waehlt, Drag orbitet). */
         if (area.isInside(context) && context.mouseButton == 0 && this.filmPanel.getController().orbit.enabled)
         {
             this.pendingPick = stencil.hasPicked() ? stencil.getPicked() : null;
 
-            /* Blender-Kanon: Drag AUF einem Control greift es (CtrlGriff), sonst Kamera. */
-            if (this.filmPanel.getController().istCtrlGriff())
-            {
-                this.ctrlGriff.merken(context);
-            }
-            else
-            {
-                this.filmPanel.getController().orbit.start(context);
-            }
+            this.filmPanel.getController().orbit.start(context);
 
             return true;
         }
@@ -1166,7 +1139,7 @@ public class UIReplaysEditor extends UIElement
 
             if (pair != null && (context.mouseButton < 2 || (context.mouseButton == 2 && Window.isCtrlPressed())))
             {
-                /* ⛔ Kein Panelwechsel bei einer Viewport-Auswahl — siehe CtrlGriff.release. */
+                /* Kein Panelwechsel bei einer Viewport-Auswahl */
                 if (UIReplaysEditorUtils.pickFormWithOffers(context, pair, this::pickFormBone))
                 {
                     return true;
@@ -1215,29 +1188,18 @@ public class UIReplaysEditor extends UIElement
         return false;
     }
 
-    /** Je Bild vom Controller gerufen — siehe {@link CtrlGriff}. */
-    public void foerdereCtrlDrag(UIContext context)
-    {
-        this.ctrlGriff.foerdere(this, context);
-    }
-
     public void releaseViewport(UIContext context, boolean dragged)
     {
         Pair<Form, String> pending = this.pendingPick;
 
         this.pendingPick = null;
 
-        if (this.ctrlGriff.release(this, context, pending))
-        {
-            return;
-        }
-
         if (pending == null || dragged || context.mouseButton != 0)
         {
             return;
         }
 
-        /* ⛔ Kein Panelwechsel bei einer Viewport-Auswahl — siehe CtrlGriff.release. */
+        /* Kein Panelwechsel bei einer Viewport-Auswahl */
         UIReplaysEditorUtils.pickFormWithOffers(context, pending, this::pickFormBone);
     }
 
@@ -1259,40 +1221,19 @@ public class UIReplaysEditor extends UIElement
             return;
         }
 
-        Replay replay = this.getReplay();
-
-        if (replay != null)
-        {
-            int tick = this.filmPanel.getCursor();
-            double x = replay.keyframes.x.interpolate(tick);
-            double y = replay.keyframes.y.interpolate(tick);
-            double z = replay.keyframes.z.interpolate(tick);
-            float yaw = replay.keyframes.yaw.interpolate(tick).floatValue();
-            float headYaw = replay.keyframes.headYaw.interpolate(tick).floatValue();
-            float bodyYaw = replay.keyframes.bodyYaw.interpolate(tick).floatValue();
-            float pitch = replay.keyframes.pitch.interpolate(tick).floatValue();
-            LocalPlayer player = Minecraft.getInstance().player;
-
-            PlayerUtils.teleport(x, y, z, headYaw, pitch);
-            player.setYRot(yaw);
-            player.setYHeadRot(headYaw);
-            player.setYBodyRot(bodyYaw);
-            player.setXRot(pitch);
-        }
+        PlayerUtils.teleportToReplay(this.getReplay(), this.filmPanel.getCursor());
     }
 
     @Override
     public void render(UIContext context)
     {
-        /* ⛔ Die Icon-Spalte bleibt UNSICHTBAR — die Filter sitzen im Kopf der Zeitleiste.
-         * Hier stand `setVisible(this.timelineVisible && notEditing)` und hat den
-         * Konstruktor-Aufruf bei JEDEM Bild wieder ueberschrieben: im Quelltext ausgeblendet,
-         * auf dem Schirm weiter da. Geladen bleibt sie, weil an ihren Knoepfen die Tooltips
-         * und die Tastenkuerzel REPLAYS_TAB_1..4 haengen. */
+        /* ⛔ Die Icon-Spalte bleibt UNSICHTBAR — die Filter sitzen im Kopf der Zeitleiste. Hier stand
+         * `setVisible(this.timelineVisible && notEditing)` und hat den Konstruktor-Aufruf bei JEDEM Bild
+         * wieder ueberschrieben: im Quelltext ausgeblendet, auf dem Schirm weiter da. Geladen bleibt sie,
+         * weil an ihren Knoepfen die Tooltips und die Tastenkuerzel REPLAYS_TAB_1..4 haengen. */
+        if (this.keyframeEditor != null && SpurGruppen.overlaysVeraltet(this.keyframeEditor.view)) this.updateChannelsList();
         this.iconBar.setVisible(false);
         this.allToggle.setVisible(false);
-
-        FilmGizmoDrag.configureFilmHotkeyDrag(this.filmPanel, context);
 
         super.render(context);
     }

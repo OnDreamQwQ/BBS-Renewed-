@@ -2,7 +2,6 @@ package mchorse.bbs_mod.actions.types.blocks;
 
 import mchorse.bbs_mod.forms.entities.IEntity;
 import net.minecraft.world.InteractionHand;
-//? if >=26.3
 import net.minecraft.world.item.component.SwingAnimation;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
@@ -51,11 +50,7 @@ public class BreakBlockActionClip extends BlockActionClip
 
         if (actor != null && this.progress.get() >= 0)
         {
-            //? if >=26.3 {
             actor.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
-            //?} else {
-            /*actor.swing(InteractionHand.MAIN_HAND, true);
-            *///?}
         }
     }
 

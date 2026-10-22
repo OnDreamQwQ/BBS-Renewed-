@@ -128,6 +128,7 @@ public class UIContext implements IViewportStack
     {
         this.setMouse(mouseX, mouseY);
         this.mouseButton = mouseButton;
+        com.mcstudio.nano.NanoTextFokus.aussenKlick(this);
     }
 
     public void setMouseWheel(int mouseX, int mouseY, double mouseWheel, double mouseWheelHorizontal)
@@ -608,6 +609,7 @@ public class UIContext implements IViewportStack
     public void update()
     {
         this.tick += 1;
+        mchorse.bbs_mod.ui.utils.keys.MausTastenWiederholung.tick(this);
 
         this.notifications.update();
     }

@@ -30,11 +30,26 @@ public class PlaceBlockActionClip extends BlockActionClip
 
         if (this.state.get().getBlock() == Blocks.AIR)
         {
+            net.minecraft.world.level.block.state.BlockState previous = player.level().getBlockState(pos);
+            if (!this.drop.get() && previous.getBlock() instanceof net.minecraft.world.level.block.AbstractBedBlock)
+            {
+                boolean creative = player.getAbilities().instabuild;
+                try
+                {
+                    player.getAbilities().instabuild = true;
+                    previous.getBlock().playerWillDestroy(player.level(), pos, previous, player);
+                }
+                finally { player.getAbilities().instabuild = creative; }
+            }
             player.level().destroyBlock(pos, this.drop.get());
         }
         else
         {
             player.level().setBlockAndUpdate(pos, this.state.get());
+            if (this.state.get().getBlock() instanceof net.minecraft.world.level.block.AbstractBedBlock bed
+                && this.state.get().getValue(net.minecraft.world.level.block.AbstractBedBlock.PART)
+                    == net.minecraft.world.level.block.state.properties.BedPart.FOOT)
+                bed.setPlacedBy(player.level(), pos, this.state.get(), player, new net.minecraft.world.item.ItemStack(bed));
         }
     }
 

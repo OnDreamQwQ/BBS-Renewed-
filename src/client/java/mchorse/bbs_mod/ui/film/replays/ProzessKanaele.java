@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -25,7 +24,7 @@ public final class ProzessKanaele
         ArrayList<String> out = new ArrayList<>();
         HashSet<String> added = new HashSet<>();
 
-        for (String id : ReplayKeyframes.CURATED_CHANNELS)
+        for (String id : mchorse.bbs_mod.film.replays.ReplayZustaende.curatedChannels(replay.keyframes))
         {
             BaseValue baseValue = replay.keyframes.get(id);
 

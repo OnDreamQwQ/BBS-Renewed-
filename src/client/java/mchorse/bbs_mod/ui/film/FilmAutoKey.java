@@ -32,7 +32,7 @@ public final class FilmAutoKey
     public static boolean isEnabled(UIKeyframes view)
     {
         UIFilmPanel panel = panel();
-        return EditorZustaende.autoKey.get() && panel != null && panel.replayEditor.keyframeEditor != null
+        return (EditorZustaende.autoKey.get() || KnochenklickHalt.gilt(panel)) && panel != null && panel.replayEditor.keyframeEditor != null
             && panel.replayEditor.keyframeEditor.view == view;
     }
 
@@ -55,12 +55,14 @@ public final class FilmAutoKey
 
     public static boolean isEditing(UIElement element)
     {
-        return EditorZustaende.autoKey.get() && owner(element) != null;
+        UIFilmPanel panel = owner(element);
+        return panel != null && (EditorZustaende.autoKey.get() || KnochenklickHalt.gilt(panel));
     }
 
     public static int pickTick(UIKeyframes view, int closest, int current)
     {
-        return isEnabled(view) ? current : closest;
+        if (!EditorZustaende.autoKey.get()) KnochenklickHalt.setzen(current, closest); /* C3: a bone click never moves the playhead */
+        return current;
     }
 
     public static void toggle()
@@ -105,9 +107,9 @@ public final class FilmAutoKey
             int prefix = sheet.id.lastIndexOf('/') + 1;
             bone = selected.a.substring(Math.min(prefix, selected.a.length()));
         }
-        if (EditorZustaende.autoKey.get())
+        if (EditorZustaende.autoKey.get() || KnochenklickHalt.gilt(panel))
         {
-            int tick = panel.getCursor();
+            float tick = panel.getCursor(0F);
             value = null;
             for (Object entry : sheet.channel.getKeyframes())
             {

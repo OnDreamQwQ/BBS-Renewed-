@@ -40,7 +40,8 @@ public final class GehaltenerPropEgo
         Form third = item.entity.getProperties().getForm(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
         IEntity holder = TrackerClientClip.currentEntity;
 
-        if (holder == null || third == null || third.visible.get())
+        if (holder == null || third == null || third.visible.get()
+            || !(BBSModClient.getCameraController().getCurrent() instanceof mchorse.bbs_mod.camera.controller.CameraWorkCameraController))
         {
             return null;
         }
@@ -62,18 +63,55 @@ public final class GehaltenerPropEgo
                 continue;
             }
 
+            if (GehaltenerPropVerweis.verknuepft(item, mode))
+            {
+                return GehaltenerPropVerweis.aufloesen(item, mode, entities, index);
+            }
+
+            IEntity best = null;
             for (IEntity entity : entities.values())
             {
                 Form form = entity.getForm();
 
-                if (entity != holder && form != null && form.anchor.get().replay == index && !form.anchor.get().attachment.isEmpty())
+                if (entity != holder && form != null && form.visible.get() && form.anchor.get().replay == index && !form.anchor.get().attachment.isEmpty()
+                    && anDieserHand(holder, form.anchor.get().attachment, mode == ItemDisplayContext.FIRST_PERSON_LEFT_HAND))
                 {
-                    return entity;
+                    best = GehaltenerPropVerweis.neuer(item, entities, entity, best);
                 }
             }
+            if (best != null) return best;
         }
 
         return null;
+    }
+
+    /**
+     * Whether the prop hangs on the item bone of the hand being drawn: a block in each hand has one
+     * prop each, and the left hand must not show the right hand's. Unknown model: any bone counts.
+     */
+    private static boolean anDieserHand(IEntity holder, String bone, boolean links)
+    {
+        if (!(holder.getForm() instanceof mchorse.bbs_mod.forms.forms.ModelForm form))
+        {
+            return true;
+        }
+
+        mchorse.bbs_mod.cubic.ModelInstance model = BBSModClient.getModels().getModel(form.model.get());
+
+        if (model == null)
+        {
+            return true;
+        }
+
+        for (mchorse.bbs_mod.cubic.model.ArmorSlot slot : links ? model.getItemsOff() : model.getItemsMain())
+        {
+            if (slot.group.equals(bone))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Every film's entities that can be tracked right now: playing films and the editor's. */

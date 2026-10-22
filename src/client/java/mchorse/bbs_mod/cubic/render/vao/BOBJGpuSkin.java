@@ -3,7 +3,6 @@ package mchorse.bbs_mod.cubic.render.vao;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import mchorse.bbs_mod.bobj.BOBJHaut;
 import mchorse.bbs_mod.graphics.GpuBackend;
 import org.lwjgl.system.MemoryUtil;
 
@@ -22,13 +21,13 @@ public final class BOBJGpuSkin implements AutoCloseable
     private final GpuBuffer weights0;
     private final GpuBuffer weights1;
 
-    static boolean supported(BOBJHaut.Palette palette)
+    static boolean supported(BOBJLinearHaut palette)
     {
         return palette.matrixCount() <= MAX_MATRICES
             && GpuBackend.maxUniformBufferRange() >= BLOCK_BYTES;
     }
 
-    BOBJGpuSkin(BOBJHaut.Palette palette, int vertices)
+    BOBJGpuSkin(BOBJLinearHaut palette, int vertices)
     {
         int[] indices = new int[vertices * 8];
         float[] weights = new float[vertices * 8];
@@ -87,27 +86,9 @@ public final class BOBJGpuSkin implements AutoCloseable
         }
     }
 
-    GpuBuffer writePalette(BOBJHaut.Palette palette, GpuBuffer reuse)
+    GpuBuffer writePalette(BOBJLinearHaut palette, GpuBuffer reuse)
     {
-        ByteBuffer rows = MemoryUtil.memCalloc(BLOCK_BYTES).order(ByteOrder.nativeOrder());
-
-        try
-        {
-            rows.asFloatBuffer().put(palette.matrixRows());
-
-            if (reuse == null)
-            {
-                return RenderSystem.getDevice().createBuffer(() -> "bobj-skin-matrices",
-                    GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC, rows);
-            }
-
-            RenderSystem.getDevice().createCommandEncoder().writeToBuffer(reuse.slice(), rows);
-            return reuse;
-        }
-        finally
-        {
-            MemoryUtil.memFree(rows);
-        }
+        return BOBJPaletteBuffer.write(palette.matrixRows(), reuse, () -> "bobj-skin-matrices");
     }
 
     void bind(RenderPass pass)

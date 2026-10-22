@@ -31,25 +31,6 @@ public final class BBSToolsKeys
         InputConstants.KEY_GRAVE
     );
 
-    /** Cycle the editor-cam through camera-style replays in the active
-     *  film (F8 default). Lets the user view the film from any camera
-     *  replay's perspective without flying there. See EditorCamHandler. */
-    public static final KeyCombo EDITOR_CAM_CYCLE = new KeyCombo(
-        "bbstools.editor_cam_cycle",
-        IKey.constant("Editor-cam: cycle camera replays"),
-        InputConstants.KEY_F8
-    );
-
-    /** Cycle the editor-cam through ALL replays including actor replays
-     *  (Shift+F8 default — but readable as a separate KeyCombo so user
-     *  can rebind both independently). */
-    public static final KeyCombo EDITOR_CAM_CYCLE_ALL = new KeyCombo(
-        "bbstools.editor_cam_cycle_all",
-        IKey.constant("Editor-cam: cycle ALL replays (incl. actors)"),
-        InputConstants.KEY_F8,
-        InputConstants.KEY_LSHIFT
-    );
-
     /** Toggle the in-game log console (Shift+F12 default). Captures every
      *  Log4j event from BBS / BBSTools / Minecraft / other mods into a
      *  ring buffer for in-game inspection.
@@ -169,7 +150,7 @@ public final class BBSToolsKeys
     );
 
     /** Switch the transform gizmo between BBS/CML's own controls and the
-     *  ported Blender G/R/S kernel. Both stay fully available — this only
+     *  Blender-style G/R/S controls. Both stay fully available — this only
      *  decides which one the editor drives right now, so muscle memory
      *  from either tool keeps working. Default F6 (free in vanilla MC and
      *  vanilla BBS, and next to the other editor toggles). */

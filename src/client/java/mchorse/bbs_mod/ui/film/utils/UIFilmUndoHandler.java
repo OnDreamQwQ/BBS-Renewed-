@@ -22,6 +22,18 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     public UIFilmUndoHandler(UIFilmPanel panel)
     {
         super(panel);
+        mchorse.bbs_mod.ui.film.replays.multi.ReplayMultiEdit.bind(panel);
+    }
+
+    @Override
+    public void handlePreValues(BaseValue value, int flag)
+    {
+        /* Equal keys on different actors are different undo targets, even on a hash collision. */
+        if (!(this.cachedValues instanceof java.util.IdentityHashMap))
+        {
+            this.cachedValues = new java.util.IdentityHashMap<>(this.cachedValues);
+        }
+        super.handlePreValues(value, flag);
     }
 
     @Override
@@ -60,7 +72,8 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
             panel.replayEditor == null || panel.replayEditor.keyframeEditor == null ? null
                 : mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils.getEditableTransform(panel.replayEditor.keyframeEditor);
 
-        return transform != null && transform.isEditing();
+        return transform != null && transform.isEditing() || mchorse.bbs_mod.ui.film.UIPlacementGizmo.ziehtGerade
+            || mchorse.bbs_mod.ui.film.replays.PoseBreakdowner.laeuft() || mchorse.bbs_mod.ui.film.replays.UIReplayWurzelTransform.ziehtGerade();
     }
 
     @Override

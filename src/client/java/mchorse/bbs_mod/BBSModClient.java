@@ -11,14 +11,14 @@ import mchorse.bbs_mod.camera.clips.misc.CurveClientClip;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
+import mchorse.bbs_mod.client.renderer.VitrailModelBlockRenderer;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.GunProjectileEntityRenderer;
 import mchorse.bbs_mod.client.renderer.item.GunItemRenderer;
 import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
 import mchorse.bbs_mod.cubic.model.ModelManager;
-import mchorse.bbs_mod.events.register.RegisterClientSettingsEvent;
-import mchorse.bbs_mod.events.register.RegisterL10nEvent;
+import mchorse.bbs_mod.api.client.events.RegisterClientSettingsEvent;
+import mchorse.bbs_mod.api.client.events.RegisterL10nEvent;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.WorldVideoExportSession;
@@ -141,9 +141,8 @@ public class BBSModClient implements ClientModInitializer
      *  fragt darueber den UI-zustand ab, ohne ein dashboard zu oeffnen. */
     public static UIDashboard peekDashboard()
     {
-        return dashboard;
+        return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.dashboard(dashboard);
     }
-
 
     public static TextureManager getTextures()
     {
@@ -213,7 +212,7 @@ public class BBSModClient implements ClientModInitializer
 
     public static CameraController getCameraController()
     {
-        return cameraController;
+        return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.kamera(cameraController);
     }
 
     public static Films getFilms()
@@ -249,7 +248,7 @@ public class BBSModClient implements ClientModInitializer
     /** Returns the dashboard without creating it. Used to avoid creating UI when handling keys (e.g. F6) before user has opened BBS. */
     public static UIDashboard getDashboardIfCreated()
     {
-        return dashboard;
+        return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.dashboard(dashboard);
     }
 
     /** Der Waehler braucht die Taste, um beim zweiten Druck zu bestaetigen statt zu oeffnen. */
@@ -265,7 +264,7 @@ public class BBSModClient implements ClientModInitializer
             dashboard = new UIDashboard();
         }
 
-        return dashboard;
+        return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.dashboard(dashboard);
     }
 
     /**
@@ -424,6 +423,7 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.setupConfig(Icons.KEY_CAP, "keybinds", new File(BBSMod.getSettingsFolder(), "keybinds.json"), KeybindSettings::register);
 
         BBSMod.events.post(new RegisterClientSettingsEvent());
+        mchorse.bbs_mod.client.AddonRegister.client();
 
         BBSSettings.language.postCallback((v, f) -> reloadLanguage(getLanguageKey()));
         BBSSettings.userIntefaceScale.postCallback((v, f) ->
@@ -563,9 +563,9 @@ public class BBSModClient implements ClientModInitializer
                  * den Schatten ganz weg, statt ihn zu reparieren: aus dem Zeichen-Durchgang
                  * entfernt, im Sammel-Durchgang nie erreicht. Genau so gemessen, bevor diese
                  * Zeile dazukam. renderCoolStuff ruft beide, in dieser Reihenfolge. */
-                if (Minecraft.getInstance().gui.screen() instanceof UIScreen screen)
+                if (UIScreen.getCurrentMenu() != null && !mchorse.bbs_mod.ui.film.FilmKameraAnsicht.nurFiguren(context))
                 {
-                    screen.renderInWorld(context);
+                    UIScreen.getCurrentMenu().renderInWorld(context);
                 }
 
                 BBSModClient.getFilms().render(context);
@@ -585,7 +585,7 @@ public class BBSModClient implements ClientModInitializer
 
             try
             {
-            BBSRendering.renderCoolStuff(context);
+            boolean last = mchorse.bbs_mod.forms.FormRenderLast.open(); try { BBSRendering.renderCoolStuff(context); } finally { mchorse.bbs_mod.forms.FormRenderLast.close(last); } /* films and editor forms: render last (BBS FS a0fe6de30) */
 
             if (BBSSettings.chromaSkyEnabled.get())
             {
@@ -678,7 +678,7 @@ public class BBSModClient implements ClientModInitializer
 
         ClientTickEvents.START_CLIENT_TICK.register((client) ->
         {
-            BBSRendering.startTick();
+            BBSRendering.startTick(); mchorse.bbs_mod.forms.renderers.utils.FormUeberlagerung.hochladen(); /* palette writes never inside a render pass */
         });
 
         /* 26.2 (fabric-lifecycle-events 4.1.3): START_WORLD_TICK/END_WORLD_TICK heissen jetzt
@@ -713,7 +713,7 @@ public class BBSModClient implements ClientModInitializer
                 films.update();
                 modelBlockItemRenderer.update();
                 gunItemRenderer.update();
-                textures.update();
+                textures.update(); sounds.update(); /* prunes stopped and orphaned sources (BBS FS dcf49cf95) */
             }
 
             worldExportSession.update();
@@ -853,7 +853,7 @@ public class BBSModClient implements ClientModInitializer
         EntityRendererRegistry.register(BBSMod.ACTOR_ENTITY, ActorEntityRenderer::new);
         EntityRendererRegistry.register(BBSMod.GUN_PROJECTILE_ENTITY, GunProjectileEntityRenderer::new);
 
-        BlockEntityRendererRegistryImpl.register(BBSMod.MODEL_BLOCK_ENTITY, ModelBlockEntityRenderer::new);
+        BlockEntityRendererRegistryImpl.register(BBSMod.MODEL_BLOCK_ENTITY, VitrailModelBlockRenderer::new);
 
         /* Bild-im-Bild-Zeichner fuer die Modellvorschauen der Oberflaeche.
          *

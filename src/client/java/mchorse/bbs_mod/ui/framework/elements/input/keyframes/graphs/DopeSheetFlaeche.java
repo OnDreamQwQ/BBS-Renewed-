@@ -25,6 +25,25 @@ import java.util.List;
  */
 public final class DopeSheetFlaeche
 {
+    public static List<Pair<UIKeyframeSheet, Keyframe>> previewColumn(UIKeyframeDopeSheet dope, int mouseY, float tick)
+    {
+        DopeSheetFlaeche surface = dope.flaecheSchmuck();
+        UIKeyframeGroup group = surface.gruppeBei(dope.elements, dope.getDopeSheetY(), mouseY);
+        List<Pair<UIKeyframeSheet, Keyframe>> keys = new ArrayList<>();
+        if (group == null) return keys;
+        List<UIKeyframeSheet> sheets = new ArrayList<>();
+        surface.blaetter(group, sheets);
+        for (UIKeyframeSheet sheet : sheets)
+        {
+            for (Object value : sheet.channel.getKeyframes())
+            {
+                Keyframe key = (Keyframe) value;
+                if (Math.abs(key.getTick() - tick) < 1e-4F) keys.add(new Pair<>(sheet, key));
+            }
+        }
+        return keys;
+    }
+
 	private static final int BAND_BLAU = 0x4772B3;
 	private static final int BAND_GRUEN = 0x7CBF6B;
 
@@ -103,8 +122,13 @@ public final class DopeSheetFlaeche
 	{
 		for (int j = 1; j < keyframes.size(); j++)
 		{
-			Keyframe<?> previous = (Keyframe<?>) keyframes.get(j - 1);
 			Keyframe<?> frame = (Keyframe<?>) keyframes.get(j);
+			int vorher = j - 1;
+
+			while (vorher >= 0 && !((Keyframe<?>) keyframes.get(vorher)).isEnabled()) vorher--; /* disabled keys hold nothing */
+			if (!frame.isEnabled() || vorher < 0) continue;
+
+			Keyframe<?> previous = (Keyframe<?>) keyframes.get(vorher);
 			int xx = this.dope.keyframes.toGraphX(previous.getTick());
 			int xxx = this.dope.keyframes.toGraphX(frame.getTick());
 
@@ -481,7 +505,8 @@ public final class DopeSheetFlaeche
 	{
 		float roh = tick;
 
-		tick = Math.round(tick);
+		/* The playhead scrub (ohneCursor) may stand between ticks when snapping is off (BBS FS 096836ac2) */
+		tick = ohneCursor ? mchorse.bbs_mod.ui.film.ICursor.einrasten(tick) : Math.round(tick);
 
 		if (!mchorse.bbs_mod.ui.film.ZeitleisteZweig.istMagnet()
 			|| !(this.dope.keyframes instanceof mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes fk)

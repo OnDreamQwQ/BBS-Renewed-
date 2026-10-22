@@ -4,10 +4,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.textures.GpuTexture;
-//? if >=26.1 {
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuTexture;
-//?}
 import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
 import org.lwjgl.system.MemoryUtil;
 
@@ -128,7 +126,6 @@ public final class TextureUpload
             throw new IllegalStateException("Close the render pass before BBS texture upload");
         try (Encoded encoded = encode(format, width, height, source))
         {
-            //? if >=26.1 {
             if (format.isDepth() && texture instanceof VulkanGpuTexture image)
             {
                 if (!(encoder instanceof FrontendCommandEncoder frontend)
@@ -137,7 +134,6 @@ public final class TextureUpload
                 VulkanDepthUpload.write(nativeEncoder, image, level, width, height, encoded.bytes());
             }
             else
-            //?}
             {
                 /* Both backends copy into their own storage before returning. */
                 encoder.writeToTexture(texture, encoded.bytes(), level, 0, 0, 0, width, height);

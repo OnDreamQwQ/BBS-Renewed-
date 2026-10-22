@@ -132,11 +132,11 @@ public final class ModelConstraintsRuntime
                 continue;
             }
 
-            Vector3f euler = Matrices.toCompatibleEulerZYXRadians(bone.evaluatedRotation(), bone.transform.rotate, new Vector3f());
+            Vector3f euler = new Vector3f(bone.transform.rotate);
 
             clamp(euler, c, MathUtils.PI / 180F);
 
-            bone.orient = Matrices.toLocalRotationZYXRadians(euler);
+            bone.transform.rotate.set(euler);
         }
     }
 

@@ -115,6 +115,7 @@ public class ModelBlockItemRenderer
     {
         ModelProperties properties = item.entity.getProperties();
         IEntity prop = GehaltenerPropEgo.ersatz(item, mode);
+        if (prop == null && GehaltenerPropVerweis.verknuepft(item, mode)) return;
         Form form = prop != null ? prop.getForm() : properties.getForm(mode);
 
         if (form != null)
@@ -151,9 +152,11 @@ public class ModelBlockItemRenderer
              * Pipelines ohnehin traegt; das disableDepthTest danach stellte die alte
              * GUI-Annahme wieder her, und die GUI zeichnet inzwischen selbst mit
              * RenderPipelines.GUI/GUI_TEXTURED. */
-            FormUtilsClient.render(form, new FormRenderingContext()
+            FormRenderingContext context = new FormRenderingContext()
                 .set(FormRenderType.fromModelMode(mode), prop != null ? prop : item.formEntity, matrices, light, overlay, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false))
-                .camera(Minecraft.getInstance().gameRenderer.mainCamera()));
+                .camera(Minecraft.getInstance().gameRenderer.mainCamera());
+            GehaltenerBlockBild.erfassen(item, mode, form, context);
+            FormUtilsClient.render(form, context);
 
             matrices.popPose();
         }
@@ -168,13 +171,16 @@ public class ModelBlockItemRenderer
 
         if (MAP.containsKey(stack))
         {
-            return MAP.get(stack);
+            Item cached = MAP.get(stack);
+            GehaltenerPropVerweis.merken(cached, stack);
+            return cached;
         }
 
         ModelBlockEntity entity = new ModelBlockEntity(BlockPos.ZERO, BBSMod.MODEL_BLOCK.defaultBlockState());
         Item item = new Item(entity);
 
         MAP.put(stack, item);
+        GehaltenerPropVerweis.merken(item, stack);
 
         /* 26.2: BLOCK_ENTITY_DATA traegt kein CustomData mehr, sondern TypedEntityData -- die
          * Kennung des Blockentity-Typs reist jetzt MIT den Daten. Und das Laden macht man nicht

@@ -6,9 +6,7 @@ import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
-//? if >=26.1 {
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
-//?}
 import com.mojang.renderpearl.frontend.FrontendRenderPass;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -45,11 +43,7 @@ public final class DrawPassLease implements AutoCloseable
     public static DrawPassLease open(CommandEncoder encoder, Supplier<String> name,
         GpuTextureView color, GpuTextureView depth, RenderPass.RenderArea area)
     {
-        //? if >=26.1 {
         boolean nativeFormats = encoder instanceof FrontendCommandEncoder frontend && frontend.backend() instanceof VulkanCommandEncoder;
-        //?} else {
-        /*boolean nativeFormats = false;
-        *///?}
         RenderPassDescriptor descriptor = descriptor(name, color, depth, area);
         RenderPass borrowed = NativeDrawPassScope.matching(color, depth);
         if (borrowed != null)

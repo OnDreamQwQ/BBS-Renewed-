@@ -52,6 +52,9 @@ public class ActionPlayer
     private int cacheXpLevel;
     private float cacheXpProgress;
 
+    /** Arbeitsplatz, aus dem die Wiedergabe angestossen wurde (gemeinsamer Client); null = Basis. */
+    public final Object kontext = mchorse.bbs_mod.network.ServerKontext.jetzt();
+
     public ActionPlayer(ServerPlayer serverPlayer, ServerLevel world, Film film, int tick, int countdown, int exception, PlayerType type)
     {
         this.world = world;
@@ -156,6 +159,11 @@ public class ActionPlayer
         return this.world;
     }
 
+    public boolean isEditorObserver(LivingEntity entity)
+    {
+        return this.type == PlayerType.FILM_EDITOR && this.serverPlayer == entity;
+    }
+
     public void apply(LivingEntity actor, Replay replay, float tick, boolean ticking)
     {
         double x = replay.keyframes.x.interpolate(tick);
@@ -177,7 +185,7 @@ public class ActionPlayer
         actor.setYHeadRot(yawHead);
         actor.setXRot(pitch);
         actor.setYBodyRot(yawBody);
-        actor.setShiftKeyDown(replay.keyframes.sneaking.interpolate(tick) > 0);
+        mchorse.bbs_mod.film.replays.ReplayZustaende.aufFigur(replay.keyframes, actor, tick, replay.keyframes.sneaking.interpolate(tick) > 0);
         actor.setOnGround(replay.keyframes.grounded.interpolate(tick) > 0);
         actor.setItemSlot(EquipmentSlot.OFFHAND, replay.keyframes.offHand.interpolate(tick, ItemStack.EMPTY));
         actor.setItemSlot(EquipmentSlot.HEAD, replay.keyframes.armorHead.interpolate(tick, ItemStack.EMPTY));

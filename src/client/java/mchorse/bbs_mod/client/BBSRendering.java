@@ -14,10 +14,9 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
-import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.controller.CameraWorkCameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
-import mchorse.bbs_mod.events.ModelBlockEntityUpdateCallback;
+import mchorse.bbs_mod.api.events.ModelBlockEntityUpdateCallback;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
@@ -26,7 +25,6 @@ import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -267,7 +265,7 @@ public class BBSRendering
 
     public static Texture getTexture()
     {
-        return mchorse.bbs_mod.graphics.FilmExportTexture.get();
+        return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.textur(mchorse.bbs_mod.graphics.FilmExportTexture.get());
     }
 
     public static void startTick()
@@ -519,7 +517,7 @@ public class BBSRendering
             GuiGraphicsExtractor drawContext = zeichner(mc);
             Batcher2D batcher = new Batcher2D(drawContext);
 
-            UISubtitleRenderer.renderSubtitles(batcher.pose(), batcher, SubtitleClip.getSubtitles(controller.getContext()));
+            mchorse.bbs_mod.ui.film.FrameOverlays.render(batcher, controller.getContext(), new mchorse.bbs_mod.ui.utils.Area(0, 0, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()));
         }
 
         if (!customSize)
@@ -551,7 +549,7 @@ public class BBSRendering
             if (dashboard.getPanels().panel instanceof UIFilmPanel panel
                 && currentMenu.context.batcher.getContext() != null)
             {
-                UISubtitleRenderer.renderSubtitles(currentMenu.context.batcher.pose(), currentMenu.context.batcher, SubtitleClip.getSubtitles(panel.getRunner().getContext()));
+                mchorse.bbs_mod.ui.film.FrameOverlays.render(currentMenu.context.batcher, panel.getRunner().getContext(), panel.preview.getViewport());
             }
         }
 
@@ -674,7 +672,7 @@ public class BBSRendering
     {
         Batcher2D batcher2D = new Batcher2D(drawContext);
 
-        BBSModClient.getFilms().renderHud(batcher2D, tickDelta);
+        mchorse.bbs_mod.film.capture.GuiOperatorHud.render(batcher2D, tickDelta);
     }
 
     /**
@@ -753,9 +751,9 @@ public class BBSRendering
         /* ⛔ Figuren VOR den Editor-Overlays — Herleitung am Verdeckt-Pass in ModelIKDebug. */
         BBSModClient.getFilms().render(worldRenderContext);
 
-        if (Minecraft.getInstance().gui.screen() instanceof UIScreen screen && !com.afrobama.blendertransform.ZweitKamera.aktiv())
+        if (UIScreen.getCurrentMenu() != null && !mchorse.bbs_mod.ui.film.FilmKameraAnsicht.nurFiguren(worldRenderContext))
         {
-            screen.renderInWorld(worldRenderContext);
+            UIScreen.getCurrentMenu().renderInWorld(worldRenderContext);
         }
     }
 

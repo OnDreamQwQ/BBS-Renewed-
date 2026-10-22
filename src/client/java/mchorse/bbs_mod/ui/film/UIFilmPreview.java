@@ -81,15 +81,19 @@ public class UIFilmPreview extends UIElement
     public UIIcon recordReplay;
     public UIIcon recordVideo;
 
+    public UIFilmPanel getFilmPanel()
+    {
+        return this.panel;
+    }
+
     public UIFilmPreview(UIFilmPanel filmPanel)
     {
         this.panel = filmPanel;
 
         /* Blenders N-Panel am rechten Rand. Meldet seinen ersten Reiter selbst an;
          * weitere kommen ueber UISeitenleiste.anmelden(name, bauer) dazu. */
-        UISeitenleiste.anmelden("Rig", mchorse.bbs_mod.ui.film.replays.UIRigReiter::neu);
         UISeitenleiste.anmelden("Render", UIRenderReiterNano::neu);
-        UISeitenleiste.anmelden("Guide", () -> new mchorse.bbs_mod.ui.film.regie.UIRegieReiter(this.panel));
+        UISeitenleiste.anmelden("Guide", () -> new mchorse.bbs_mod.ui.film.regie.UIRegieReiter(mchorse.bbs_mod.BBSModClient.getDashboard().getPanels().getPanel(UIFilmPanel.class)));
 
         UISeitenleiste leiste = new UISeitenleiste();
 
@@ -303,7 +307,7 @@ public class UIFilmPreview extends UIElement
 
         /* Kontextzeile am Bild wie im Entwurf: Ansichtsart, Film, gewaehltes Replay. */
         this.hud = new UIViewportHudNano(this);
-        this.hud.relative(this).x(46).y(7).w(1F, -86).h(28);
+        this.hud.relative(this).x(46).y(7).w(1F, -86).h(42); /* third line: stepped preview */
 
         /* ⛔ ECKEN MIT NANOVG, NICHT MIT RECHTECKEN. Uebermalen bleibt eine Treppe, auch mit
          * Teildeckung je Bildschirmzeile (2026-09-11: 4 -> 8 Stufen, sichtbar blieb sie).
@@ -314,6 +318,8 @@ public class UIFilmPreview extends UIElement
         this.eckenFlaeche.setEnabled(false);
 
         this.add(this.eckenFlaeche, this.werkzeuge, this.hud);
+        this.add(new UIPlacementGizmo(this.panel).full(this));
+        mchorse.bbs_mod.client.AddonRegister.VORSCHAU_EBENEN.forEach((ebene) -> this.add(ebene.apply(this)));
     }
 
     public void openOnionSkin()
@@ -452,8 +458,7 @@ public class UIFilmPreview extends UIElement
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        var transform = mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils
-            .getEditableTransform(this.panel.replayEditor == null ? null : this.panel.replayEditor.keyframeEditor);
+        var transform = mchorse.bbs_mod.ui.film.replays.UIReplayWurzelTransform.filmTransform(this.panel);
 
         if (transform != null
             && !mchorse.bbs_mod.ui.framework.elements.input.UITransformHandler.aufSchirm(transform))
@@ -507,6 +512,8 @@ public class UIFilmPreview extends UIElement
         camera.view.set(this.panel.lastView);
         camera.projection.set(this.panel.lastProjection);
         context.batcher.flush();
+        /* Hier, nicht im Replay-Editor: der ist im Zeitleisten-Modus Kamera-Clips verborgen, getipptes G lief dann ohne Gizmo-Schnappschuss (2.0 rohe Einheiten) */
+        mchorse.bbs_mod.ui.film.replays.FilmGizmoDrag.configureFilmHotkeyDrag(this.panel, context);
 
         if (texture != null)
         {
@@ -518,8 +525,8 @@ public class UIFilmPreview extends UIElement
 
             context.batcher.texturedBox(texture, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
             FilmStreifen.erfassen(this.panel, texture);
-
-            this.renderViewportHud(context, area);
+            this.renderViewportHud(context, mchorse.bbs_mod.camera.clips.misc.RecordedViewCamera.viewport(area));
+            mchorse.bbs_mod.film.capture.GuiRecordingPlayback.renderPreview(context.batcher, this.panel.getRunner().getContext(), area);
             mchorse.bbs_mod.film.regie.RegieHud.editor(context, this.panel, area.x, area.y, area.w, area.h);
             mchorse.bbs_mod.ui.utils.GizmoAchsenLinien.zeichnen2D(context, area.x, area.y, area.w, area.h);
 
@@ -624,6 +631,7 @@ public class UIFilmPreview extends UIElement
 
         context.batcher.clip(this.area, context);
         super.render(context);
+        this.panel.recorder.renderFertig(context, area); /* saved-file mark after an export, BBS FS 79172021c */
         context.batcher.unclip(context);
     }
 
@@ -694,7 +702,7 @@ public class UIFilmPreview extends UIElement
                 matrices.scaleLocal(scale, scale);
                 matrices.translateLocal(area.x, area.y);
                 matrices.scaleLocal(rest, rest);
-                mc.gui.hud.extractRenderState(draw, mc.getDeltaTracker());
+                mchorse.bbs_mod.film.capture.HudRecording.extractHud(draw, () -> mc.gui.hud.extractRenderState(draw, mc.getDeltaTracker()));
             }
             finally
             {

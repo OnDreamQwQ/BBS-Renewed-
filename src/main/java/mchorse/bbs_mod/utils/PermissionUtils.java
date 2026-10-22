@@ -11,13 +11,7 @@ public class PermissionUtils
      * GameProfile. */
     public static boolean arePanelsAllowed(MinecraftServer server, ServerPlayer player)
     {
-        //? if >=26.1 {
         boolean allowed = server.getGameRules().get(BBSMod.BBS_EDITING_RULE) || server.getPlayerList().isOp(player.nameAndId());
-        //?} else if >=1.21.11 {
-        /*boolean allowed = server.overworld().getGameRules().get(BBSMod.BBS_EDITING_RULE) || server.getPlayerList().isOp(player.nameAndId());
-        *///?} else {
-        /*boolean allowed = server.overworld().getGameRules().getBoolean(BBSMod.BBS_EDITING_RULE) || server.getPlayerList().isOp(player.getGameProfile());
-        *///?}
 
         return allowed;
     }

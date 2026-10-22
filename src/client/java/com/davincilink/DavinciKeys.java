@@ -42,7 +42,8 @@ final class DavinciKeys
     /** The X keycode for an SDL scancode, or 0 if the key is not mapped. */
     static int toX(int sdlScancode)
     {
-        return sdlScancode > 0 && sdlScancode < EVDEV.length && EVDEV[sdlScancode] != 0 ? EVDEV[sdlScancode] + 8 : 0;
+        if (sdlScancode <= 0 || sdlScancode >= EVDEV.length || EVDEV[sdlScancode] == 0) return 0;
+        return com.sun.jna.Platform.isWindows() ? DavinciWindowsInput.virtualKey(EVDEV[sdlScancode]) : EVDEV[sdlScancode] + 8;
     }
 
     /** A GLFW mouse button (0 left, 1 right, 2 middle) as an X button (1 left, 2 middle, 3 right). */

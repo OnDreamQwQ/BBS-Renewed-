@@ -116,6 +116,7 @@ public final class ActorPushTracker
      */
     public static void tick()
     {
+        if (withoutReceiver()) return;
         Film film = resolveOpenFilm();
 
         if (film == null)
@@ -167,6 +168,7 @@ public final class ActorPushTracker
      */
     public static void markSynced()
     {
+        if (withoutReceiver()) return;
         Film film = resolveOpenFilm();
 
         if (film == null)
@@ -179,6 +181,15 @@ public final class ActorPushTracker
 
         lastFilmId = film.getId() == null ? "" : film.getId();
         lastFingerprint = fingerprint(film);
+    }
+
+    /** A reconnect adopts a fresh baseline; disconnected films need no polling or export. */
+    private static boolean withoutReceiver()
+    {
+        if (BlenderBridgeClient.SERVER != null && BlenderBridgeClient.SERVER.connectionCount() > 0) return false;
+        lastFilmId = null;
+        lastFingerprint = NO_BASELINE;
+        return true;
     }
 
     /* ================================================================= *

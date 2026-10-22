@@ -14,9 +14,6 @@ public final class WeltAbgriffNachPass
 
 	public static void vorGui()
 	{
-		/* Vor 26.3 greift WorldShot bei END_MAIN selbst ab; hier nichts doppelt. */
-		//? if >=26.3 {
 		new WorldShot.EndMainLauscher().endMain(null);
-		//?}
 	}
 }

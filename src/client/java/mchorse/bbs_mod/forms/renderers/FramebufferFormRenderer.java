@@ -215,6 +215,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         boolean previousCollecting = mchorse.bbs_mod.film.FilmControllerContext.sammelDurchgang;
         boolean previousWorldLabel = context.worldLabel;
         boolean queueWasActive = FormTranslucentQueue.suspend();
+        /* A form-list cell scissors Mojang's draws to its screen rectangle; inside this buffer that rectangle is
+         * out of bounds, the block draw threw mid-pass and the next frame died on the open pass (2026-10-15). */
+        var previousScissor = new com.mojang.blaze3d.systems.ScissorState(RenderSystem.getScissorStateForRenderTypeDraws());
+        RenderSystem.disableScissorForRenderTypeDraws();
         RenderSystem.getModelViewStack().pushMatrix();
         context.stack.pushPose();
         boolean bound = false;
@@ -237,6 +241,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         finally
         {
             if (bound) framebuffer.unbind();
+            RenderSystem.getScissorStateForRenderTypeDraws().setFrom(previousScissor);
             PickZiel.anmelden(previousPick, previousPickDepth);
             context.stack.popPose();
             RenderSystem.getModelViewStack().popMatrix();
@@ -481,7 +486,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
              * kommt damit zurecht und zeichnet dann nichts. */
             SofortZeichner.zeichnen(selectedPipeline, builder.build(),
                 new Matrix4f(RenderSystem.getModelViewMatrixCopy()), null,
-                SofortZeichner.entityTextur(texture), null);
+                format == DefaultVertexFormat.ENTITY ? SofortZeichner.modellTextur(texture) : SofortZeichner.entityTextur(texture), null); /* the entity pipeline declares Sampler1 too: Vulkan refused the draw without it */
         }
 
     }

@@ -300,16 +300,7 @@ public final class BBSToolsModClient implements ClientModInitializer
          *  ragdoll feet — this lets the user clean a 64-256 b zone in
          *  one tick before rolling without /fill replace gymnastics. */
         com.afrobama.bbstools.client.level.DeleteGrassCommand.register();
-        /* DISABLED — BBS Renewed (the renamed BBS-CML fork) ships the
-         *  same editor-cam handler at source level. Running both = double
-         *  cycling per F8 press. The BBS-Renewed jar's
-         *  mchorse.bbs_mod.client.editorcam.EditorCamHandler owns this
-         *  feature now. Re-enable only if user runs BBSTools without
-         *  BBS Renewed (e.g. on stock BBS-CML). */
-        if (!isBBSRenewedPresent())
-        {
-            com.afrobama.bbstools.client.editorcam.EditorCamHandler.register();
-        }
+        /* The F8 replay-camera override was removed at the owner's request (2026-10-16). */
 
         /* Phase 16: F7 "record from cursor" hotkey — vanilla V records
          *  from tick 0, F7 records from the editor's current scrub
@@ -510,13 +501,6 @@ public final class BBSToolsModClient implements ClientModInitializer
         /* com.afrobama.bbstools.client.campreview.CameraPreviewCommands.register(); */
         /* Phase 10 redesign: clip-driven viewports replace this */
         /* com.afrobama.bbstools.client.campreview.CameraReplayWatcher.register(); */
-
-        /* Resolve F8 conflict — BBS's axes-toggle moves to Ctrl+F8 so
-         *  our F8 editor-cam can take the bare F8 binding without the
-         *  dashboard silently flipping axes off when the user presses F8. */
-        /* Deferred to the first client tick — touching BBS Keys at init poisons UIKeys against
-         * this BBS-CML jar (L10n not up yet); see AxesToggleKeyFix.register(). */
-        com.afrobama.bbstools.client.keybinds.AxesToggleKeyFix.register();
 
         /* Register the fracture action clip type. Both data class
          *  (server-side bbs:model_fracture in factoryActionClips) and

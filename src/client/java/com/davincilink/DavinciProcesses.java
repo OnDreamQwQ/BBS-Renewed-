@@ -120,10 +120,15 @@ final class DavinciProcesses
 
     static ProcessHandle startLink(String display)
     {
-        try
+        try (DavinciRuntimeAssets.Pinned resources = DavinciRuntimeAssets.pin())
         {
-            java.io.File script = java.io.File.createTempFile("bbs_link", ".py");
-            try (java.io.InputStream in = DavinciProcesses.class.getResourceAsStream("/assets/bbs/davinci/bbs_link.py"))
+            Path runtime = Files.createTempDirectory("bbs-link-");
+            runtime.toFile().deleteOnExit();
+            DavinciViewerDefaults.install(runtime);
+            for (String name : new String[] {"bbs_viewer_options.py", "bbs_timeline_read.py", "bbs_session_poll.py", "bbs_timeline_write.py", "bbs_wire.py", "bbs_drt.py", "bbs_native_move.py", "bbs_timecode.py", "bbs_reports.py"})
+                runtime.resolve(name).toFile().deleteOnExit();
+            java.io.File script = runtime.resolve("bbs_link.py").toFile();
+            try (java.io.InputStream in = DavinciResources.open("bbs_link.py"))
             {
                 Files.write(script.toPath(), in.readAllBytes());
             }

@@ -18,17 +18,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-//? if >=26.1 {
 import net.minecraft.client.gui.Hud;
-//?}
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9 {
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-//?} else {
-/*
-*///?}
 import net.minecraft.network.chat.Component;
 
 import java.io.File;
@@ -48,6 +42,11 @@ public class UIScreen extends Screen implements IFileDropListener
 
     public static UIBaseMenu getCurrentMenu()
     {
+        if (mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell() != null)
+        {
+            return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell().dashboard;
+        }
+
         Screen currentScreen = Minecraft.getInstance().gui.screen();
 
         if (currentScreen instanceof UIScreen uiScreen)
@@ -62,11 +61,7 @@ public class UIScreen extends Screen implements IFileDropListener
     {
         /* Screen.minecraft is final in 26.2 — it is set through this constructor instead of
          * being assigned afterwards. */
-        //? if >=1.21.9 {
         super(Minecraft.getInstance(), Minecraft.getInstance().font, title);
-        //?} else {
-        /*super(title);
-        *///?}
 
         this.menu = menu;
 
@@ -103,16 +98,12 @@ public class UIScreen extends Screen implements IFileDropListener
      */
     private static void setHudHidden(boolean hidden)
     {
-        //? if >=26.1 {
         Hud hud = Minecraft.getInstance().gui.hud;
 
         if (hud.isHidden() != hidden)
         {
             hud.toggle();
         }
-        //?} else {
-        /*Minecraft.getInstance().options.hideGui = hidden;
-        *///?}
     }
 
     @Override
@@ -136,6 +127,7 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void removed()
     {
+        mchorse.bbs_mod.ui.utils.keys.MausTastenWiederholung.stoppen(this.menu.context);
         this.menu.context.unfocus();
 
         BBSModClient.setCustomGUIScale(false);
@@ -181,7 +173,6 @@ public class UIScreen extends Screen implements IFileDropListener
         this.menu.resize(UISkala.groesse(this.width), UISkala.groesse(this.height));
     }
 
-    //? if >=1.21.9 {
     @Override
     public void resize(int width, int height)
     {
@@ -233,64 +224,6 @@ public class UIScreen extends Screen implements IFileDropListener
 
         return true;
     }
-    //?} else {
-    /*@Override
-    public void resize(Minecraft minecraft, int width, int height)
-    {
-        /^ added() ruft resizeGui() noch VOR init auf; vor 1.21.9 ist minecraft dann null
-         * (Screen.setInitialFocus warf, gemessen). Die Groesse setzt danach init selbst. ^/
-        if (this.minecraft == null)
-        {
-            return;
-        }
-
-        super.resize(minecraft, width, height);
-
-        this.menu.resize(width, height);
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button)
-    {
-        return ActorLeaseAccess.ui(() -> this.menu.mouseClicked((int) mouseX, (int) mouseY, button));
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount)
-    {
-        return ActorLeaseAccess.ui(() -> this.menu.mouseScrolled((int) mouseX, (int) mouseY, horizontalAmount, verticalAmount));
-    }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button)
-    {
-        return ActorLeaseAccess.ui(() -> this.menu.mouseReleased((int) mouseX, (int) mouseY, button));
-    }
-
-    @Override
-    public boolean keyPressed(int key, int scancode, int modifiers)
-    {
-        return ActorLeaseAccess.ui(() -> this.menu.handleKey(key, scancode, BBSRendering.lastAction, modifiers));
-    }
-
-    @Override
-    public boolean keyReleased(int key, int scancode, int modifiers)
-    {
-        return ActorLeaseAccess.ui(() -> this.menu.handleKey(key, scancode, InputConstants.RELEASE, modifiers));
-    }
-
-    @Override
-    public boolean charTyped(char character, int modifiers)
-    {
-        ActorLeaseAccess.ui(() ->
-        {
-            this.menu.handleTextInput(character);
-            return true;
-        });
-
-        return true;
-    }
-    *///?}
 
     @Override
     public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta)

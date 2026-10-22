@@ -125,6 +125,14 @@ public final class ActorLeaseAccess
                 checkUndo(film, child);
             }
         }
+        else if (undo instanceof mchorse.bbs_mod.ui.film.utils.undo.AnimationChannelPresenceUndo presence)
+        {
+            presence.preflight(film);
+        }
+        else if (undo instanceof mchorse.bbs_mod.ui.film.utils.undo.FormPropertyChangeUndo property)
+        {
+            property.preflight(film);
+        }
         else if (undo instanceof ValueChangeUndo change)
         {
             BaseValue value = film.findRecursively(change.name);
@@ -139,9 +147,9 @@ public final class ActorLeaseAccess
     {
         try
         {
-            return input.get();
+            return mchorse.bbs_mod.ui.film.replays.multi.ReplayMultiEdit.ui(input);
         }
-        catch (ActorLeases.Blocked blocked)
+        catch (ActorLeases.Blocked | mchorse.bbs_mod.ui.film.replays.multi.ReplayEditRejected blocked)
         {
             if (Minecraft.getInstance().player != null && System.nanoTime() - lastNotice > 1000000000L)
             {

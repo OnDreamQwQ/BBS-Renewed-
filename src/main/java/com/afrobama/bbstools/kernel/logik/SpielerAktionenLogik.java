@@ -44,6 +44,16 @@ public final class SpielerAktionenLogik
 {
     private SpielerAktionenLogik() {}
 
+    public static void gegenstandLosgelassen(Object stack, Level world, net.minecraft.world.entity.LivingEntity user, int remaining)
+    {
+        mchorse.bbs_mod.actions.ItemUseRecording.released(stack, world, user, remaining);
+    }
+
+    public static void gegenstandAufgebraucht(Object stack, Level world, net.minecraft.world.entity.LivingEntity user)
+    {
+        mchorse.bbs_mod.actions.ItemUseRecording.finished(stack, world, user);
+    }
+
     /**
      * {@code ServerPlayer.drop} @RETURN — ein Gegenstand ist geflogen.
      *

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.bobj.ShapeDelta;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -84,24 +85,37 @@ final class BOBJIndexedData
         BOBJLoader.CompiledData packed = new BOBJLoader.CompiledData(
             pos, uv, norm, weight, bones, indices, source.mesh);
 
-        for (Map.Entry<String, float[]> entry : source.shapeData.entrySet())
+        /* Deltas je Ecke auf den Render-Vertex umschreiben: der Vertex nimmt den Wert seiner ersten
+         * Ecke (wie posData oben), Deltas anderer Ecken fallen weg. Die Ordnung bleibt aufsteigend,
+         * weil die erste Ecke mit dem Vertex-Index waechst. */
+        int[] vertexDerEcke = new int[corners];
+
+        java.util.Arrays.fill(vertexDerEcke, -1);
+
+        for (int i = 0; i < count; i++)
         {
-            float[] sourceShape = entry.getValue();
+            vertexDerEcke[firstCorner[i]] = i;
+        }
 
-            if (sourceShape.length != corners * 3)
+        for (Map.Entry<String, ShapeDelta> entry : source.shapeData.entrySet())
+        {
+            ShapeDelta quelle = entry.getValue();
+            int[] index = new int[quelle.index().length];
+            float[] differenz = new float[quelle.index().length];
+            int n = 0;
+
+            for (int j = 0; j < quelle.index().length; j++)
             {
-                throw new IllegalArgumentException("BOBJ shape key " + entry.getKey()
-                    + " does not match face corners");
+                int vertex = vertexDerEcke[quelle.index()[j] / 3];
+
+                if (vertex >= 0)
+                {
+                    index[n] = vertex * 3 + quelle.index()[j] % 3;
+                    differenz[n++] = quelle.differenz()[j];
+                }
             }
 
-            float[] shape = new float[count * 3];
-
-            for (int i = 0; i < count; i++)
-            {
-                System.arraycopy(sourceShape, firstCorner[i] * 3, shape, i * 3, 3);
-            }
-
-            packed.shapeData.put(entry.getKey(), shape);
+            packed.shapeData.put(entry.getKey(), new ShapeDelta(java.util.Arrays.copyOf(index, n), java.util.Arrays.copyOf(differenz, n)));
         }
 
         return new BOBJIndexedData(packed, indices);

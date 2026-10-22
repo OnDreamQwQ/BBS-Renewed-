@@ -116,9 +116,7 @@ public final class BrueckenMeldung
             return;
         }
 
-        /* Mit Stack: "ExceptionInInitializerError" allein nennt weder Klasse noch Ursache
-         * (weltAnfang in echten Instanzen, 2026-10-14). Gemeldet wird ohnehin nur einmal. */
-        LOG.error(text, ursache);
+        LOG.error(text);
     }
 
     /**

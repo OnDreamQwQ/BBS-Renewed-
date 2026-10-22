@@ -2,7 +2,9 @@ package mchorse.bbs_mod.ui.framework;
 
 import com.mojang.blaze3d.platform.Window;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.ui.utils.Area;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 
 /**
  * Stufenloser UI-Scale — Zwischenwerte wie 1,5 oder 2,25, wie Blenders Resolution Scale.
@@ -69,5 +71,21 @@ public final class UISkala
     public static int groesse(int gui)
     {
         return (int) Math.ceil(gui / rest() - 1E-3F);
+    }
+
+    /**
+     * BBS-Flaeche in Minecrafts GUI-Raum, in dem Bild-im-Bild-Zustaende liegen (wie
+     * {@code GizmoZug#einreihen}). Ohne die Umrechnung rutschten Modell und Gitter im
+     * Form-Editor bei jedem ui_scale mit Rest nach rechts unten weg (Discord-Meldung 2026-10-18).
+     */
+    public static ScreenRectangle nachMinecraft(Area flaeche)
+    {
+        float rest = rest();
+        int x0 = Math.round(flaeche.x * rest);
+        int y0 = Math.round(flaeche.y * rest);
+        int x1 = Math.round(flaeche.ex() * rest);
+        int y1 = Math.round(flaeche.ey() * rest);
+
+        return new ScreenRectangle(x0, y0, x1 - x0, y1 - y0);
     }
 }

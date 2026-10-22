@@ -4,11 +4,7 @@ package com.afrobama.bbstools.client.mixin;
 import com.afrobama.bbstools.client.blender.MixinBruecke;
 
 import com.afrobama.bbstools.client.util.PreviewPassState;
-//? if >=26.1 {
 import net.minecraft.util.LightCoordsUtil;
-//?} else {
-/*import net.minecraft.client.renderer.LightTexture;
-*///?}
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,11 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <p>Outside the preview pass this is a no-op — vanilla light wins for
  * the main world render and BBS export.</p>
  */
-//? if >=26.1 {
 @Mixin(LightCoordsUtil.class)
-//?} else {
-/*@Mixin(LightTexture.class)
-*///?}
 public abstract class PreviewLightOverrideMixin
 {
     private static final Logger LOG = LoggerFactory.getLogger("bbstools/cam-preview/light-override");

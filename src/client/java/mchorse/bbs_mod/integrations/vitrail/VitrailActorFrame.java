@@ -82,7 +82,8 @@ public final class VitrailActorFrame
     public static boolean collect(Form form, FormRenderingContext context)
     {
         if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("vitrail")
-            || !mchorse.bbs_mod.graphics.GpuBackend.isVulkan() || !dev.vitrail.render.BbsNativeGeometry.entitiesReady()
+            || !mchorse.bbs_mod.graphics.GpuBackend.isVulkan() || !dev.vitrail.render.EntityDraw.wanted()
+            || !dev.vitrail.render.PackChain.drawingPack()
             || !frameOpen || !world(context)) return false;
         var base = mchorse.bbs_mod.forms.FormUtilsClient.getRenderer(form);
         if (!(base instanceof ModelFormRenderer)) return false;
@@ -96,8 +97,8 @@ public final class VitrailActorFrame
         if (FORMS.active() || mchorse.bbs_mod.graphics.Zeichenziel.eigenes()
             || mchorse.bbs_mod.client.BBSRendering.isIrisShadowPass()
             || !frameOpen || !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("vitrail")
-            || !mchorse.bbs_mod.graphics.GpuBackend.isVulkan()
-            || !dev.vitrail.render.BbsNativeGeometry.entitiesReady()) { submission.run(); return; }
+            || !mchorse.bbs_mod.graphics.GpuBackend.isVulkan() || !dev.vitrail.render.EntityDraw.wanted()
+            || !dev.vitrail.render.PackChain.drawingPack()) { submission.run(); return; }
         captureTraversal(form, entity, submission);
     }
 

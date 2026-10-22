@@ -46,7 +46,18 @@ public class UIDavinciOverlay extends UIElement
         }
         else
         {
+            DavinciX11 input = DavinciScreen.INSTANCE.input();
+            if (input != null)
+            {
+                for (int code : this.keys) input.keycode(code, false);
+                for (int button : this.pressed) input.button(DavinciKeys.xButton(button), false);
+            }
+            this.keys.clear();
+            this.pressed.clear();
+            DavinciTabInput.dragging = false;
+            DavinciLuaPlayback.publish(this.panel.isRunning());
             DavinciScreen.INSTANCE.pause();
+            DavinciTabTexture.release(this.texture);
             this.panel.resize();                      // the preview goes back to its dock
         }
     }
@@ -54,8 +65,10 @@ public class UIDavinciOverlay extends UIElement
     /** Starts Resolve in the tab; nothing happens while it already runs. */
     public void start()
     {
-        /* The private screen in real pixels, so Resolve is as sharp as the editor itself. */
-        double scale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
+        /* The private screen in real pixels, so Resolve is as sharp as the editor itself. Real
+         * pixels per BBS unit, not Minecraft's whole-number GUI scale: at ui_scale 1.76 that was 2,
+         * and Resolve was drawn at 88 % of its size -- blurry text (owner, 2026-10-15). */
+        double scale = mchorse.bbs_mod.BBSModClient.getGUIScale();
 
         DavinciScreen.INSTANCE.startAsync((int) (this.area.w * scale), (int) (this.area.h * scale));
     }
@@ -81,9 +94,10 @@ public class UIDavinciOverlay extends UIElement
             return null;
         }
 
-        float sx = this.area.w / (float) screen.width(), sy = this.area.h / (float) screen.height();
+        mchorse.bbs_mod.ui.utils.Area frame = DavinciTabBounds.fit(this.area, screen.width(), screen.height());
+        float sx = frame.w / (float) screen.width(), sy = frame.h / (float) screen.height();
 
-        return new int[] {this.area.x + Math.round(box[0] * sx), this.area.y + Math.round(box[1] * sy),
+        return new int[] {frame.x + Math.round(box[0] * sx), frame.y + Math.round(box[1] * sy),
             Math.round(box[2] * sx), Math.round(box[3] * sy)};
     }
 
@@ -91,8 +105,12 @@ public class UIDavinciOverlay extends UIElement
     {
         int[] box = this.bbsViewport ? this.viewer() : null;
 
-        return box != null && context.mouseX >= box[0] && context.mouseX < box[0] + box[2]
-            && context.mouseY >= box[1] && context.mouseY < box[1] + box[3];
+        if (box == null || context.mouseX < box[0] || context.mouseX >= box[0] + box[2]
+            || context.mouseY < box[1] || context.mouseY >= box[1] + box[3]) return false;
+        DavinciScreen screen = DavinciScreen.INSTANCE;
+        return !com.sun.jna.Platform.isWindows() || !DavinciWindowsPopupHit.covers(
+            DavinciTabBounds.fit(this.area, screen.width(), screen.height()), screen.width(), screen.height(),
+            context.mouseX, context.mouseY);
     }
 
     private void pointer(UIContext context)
@@ -105,8 +123,9 @@ public class UIDavinciOverlay extends UIElement
             return;
         }
 
-        int x = (context.mouseX - this.area.x) * screen.width() / this.area.w;
-        int y = (context.mouseY - this.area.y) * screen.height() / this.area.h;
+        mchorse.bbs_mod.ui.utils.Area frame = DavinciTabBounds.fit(this.area, screen.width(), screen.height());
+        int x = (context.mouseX - frame.x) * screen.width() / frame.w;
+        int y = (context.mouseY - frame.y) * screen.height() / frame.h;
 
         if (x != this.lastX || y != this.lastY)
         {
@@ -119,14 +138,32 @@ public class UIDavinciOverlay extends UIElement
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
+        if (DavinciLinkNotice.press(context)) return true;
         if (!this.area.isInside(context) || this.inBbsViewport(context) || DavinciScreen.INSTANCE.input() == null)
         {
             return false;
         }
+        if (!DavinciTabBounds.fit(this.area, DavinciScreen.INSTANCE.width(), DavinciScreen.INSTANCE.height()).isInside(context)) return true;
 
         this.pointer(context);
-        DavinciScreen.INSTANCE.input().button(DavinciKeys.xButton(context.mouseButton), true);
+        /* A click or scroll in Resolve while it plays may jump its playhead, and Resolve tells no
+         * timecode while playing: BBS stops playing along (silent, no wrong picture) and takes the
+         * real position on the pause (owner, 2026-10-15: BBS played on from the old place). */
+        if (DavinciTabState.followsResolve)
+        {
+            DavinciPlayhead.resolveTransport(this.panel, false);
+        }
         this.pressed.add(context.mouseButton);
+        DavinciTabInput.dragging = true;
+        DavinciLuaPlayback.publish(this.panel.isRunning());
+        try { DavinciScreen.INSTANCE.input().button(DavinciKeys.xButton(context.mouseButton), true); }
+        catch (RuntimeException error)
+        {
+            this.pressed.remove(context.mouseButton);
+            DavinciTabInput.dragging = !this.pressed.isEmpty();
+            DavinciLuaPlayback.publish(this.panel.isRunning());
+            throw error;
+        }
 
         return true;
     }
@@ -134,14 +171,23 @@ public class UIDavinciOverlay extends UIElement
     @Override
     protected boolean subMouseReleased(UIContext context)
     {
+        if (DavinciLinkNotice.release(context)) return true;
         if (DavinciScreen.INSTANCE.input() == null || !this.pressed.remove(context.mouseButton))
         {
             return false;
         }
 
         /* A drag that began in Resolve ends there, wherever the mouse is let go. */
-        this.pointer(context);
-        DavinciScreen.INSTANCE.input().button(DavinciKeys.xButton(context.mouseButton), false);
+        try
+        {
+            this.pointer(context);
+            DavinciScreen.INSTANCE.input().button(DavinciKeys.xButton(context.mouseButton), false);
+        }
+        finally
+        {
+            DavinciTabInput.dragging = !this.pressed.isEmpty();
+            DavinciLuaPlayback.publish(this.panel.isRunning());
+        }
 
         return true;
     }
@@ -153,8 +199,16 @@ public class UIDavinciOverlay extends UIElement
         {
             return false;
         }
+        if (!DavinciTabBounds.fit(this.area, DavinciScreen.INSTANCE.width(), DavinciScreen.INSTANCE.height()).isInside(context)) return true;
 
         this.pointer(context);
+        /* A click or scroll in Resolve while it plays may jump its playhead, and Resolve tells no
+         * timecode while playing: BBS stops playing along (silent, no wrong picture) and takes the
+         * real position on the pause (owner, 2026-10-15: BBS played on from the old place). */
+        if (DavinciTabState.followsResolve)
+        {
+            DavinciPlayhead.resolveTransport(this.panel, false);
+        }
         DavinciScreen.INSTANCE.input().scroll((int) Math.signum(context.mouseWheel));
 
         return true;
@@ -170,18 +224,47 @@ public class UIDavinciOverlay extends UIElement
          * user's layout. */
         int code = DavinciKeys.toX(context.getKeyCode());
         boolean release = context.getKeyAction() == KeyAction.RELEASED;
+        boolean cinemaExit = context.getKeyCode() == 9 && mchorse.bbs_mod.graphics.window.Window.isCtrlPressed();
+        boolean escape = context.getKeyCode() == 41;
+        if (x11 != null && release && (context.getKeyCode() == 224 || context.getKeyCode() == 228)
+            && !mchorse.bbs_mod.graphics.window.Window.isCtrlPressed() && !this.keys.contains(code))
+        {
+            /* Right Ctrl may have triggered a synthetic left Ctrl for the cinema shortcut. */
+            int control = DavinciKeys.toX(224);
+            if (this.keys.remove(control))
+            {
+                x11.keycode(control, false);
+                return true;
+            }
+        }
 
         /* A key pressed for Resolve is let go there too, even over BBS' viewport by then. */
-        if (x11 == null || code == 0 || (release ? !this.keys.remove(code) : this.inBbsViewport(context)))
+        if (x11 == null || code == 0 || (release ? !this.keys.remove(code)
+            : this.inBbsViewport(context) && !cinemaExit && !escape))
         {
             return false;
         }
         if (!release)
         {
+            /* Ctrl may have gone to BBS while the pointer was over the live viewer. */
+            int control = DavinciKeys.toX(224);
+            if (cinemaExit && !this.keys.contains(DavinciKeys.toX(228)) && this.keys.add(control)) x11.keycode(control, true);
             this.keys.add(code);
         }
 
         x11.keycode(code, !release);
+
+        if (!release && context.getKeyAction() != KeyAction.REPEAT)
+        {
+            /* Follow native shuttle direction/rate; a held K jog is read back from Resolve. */
+            int key = context.getKeyCode();
+
+            if (key == 44 || key == 15 || key == 14 || key == 13)
+            {
+                boolean jog = this.keys.contains(DavinciKeys.toX(14)) && key != 14;
+                DavinciPlayhead.resolveTransport(this.panel, !jog && DavinciShuttle.command(this.panel, key));
+            }
+        }
 
         return true;
     }
@@ -197,24 +280,40 @@ public class UIDavinciOverlay extends UIElement
         {
             screen.upload((buffer) ->
             {
-                /* The first frame of a size allocates; after that the bytes go straight to the GPU.
-                 * Texture.uploadTexture would scan all 1.9 million pixels for translucency on
-                 * every frame, 30 times a second, for a picture that is always opaque. */
-                if (this.texture.width != screen.width() || this.texture.height != screen.height())
-                {
-                    this.texture.uploadTexture(GL11.GL_TEXTURE_2D, 0, screen.width(), screen.height(), buffer);
-                }
-                else
-                {
-                    mchorse.bbs_mod.graphics.texture.TextureUpload.write(this.texture.gpu(), TextureFormat.RGBA_U8,
-                        0, screen.width(), screen.height(), buffer);
-                }
+                DavinciTabTexture.accept(this.texture, buffer, screen.width(), screen.height(), screen.viewer(), this.bbsViewport);
             });
+            DavinciTabTexture.refresh(this.texture, this.bbsViewport);
+        }
+        double scale = mchorse.bbs_mod.BBSModClient.getGUIScale();
+        if (com.sun.jna.Platform.isWindows()) DavinciWindowsSizing.request((int) (this.area.w * scale), (int) (this.area.h * scale));
+        mchorse.bbs_mod.ui.utils.Area frame = DavinciTabBounds.fit(this.area, screen.width(), screen.height());
+        boolean exact = Math.abs(frame.w * scale - screen.width()) <= 1F && Math.abs(frame.h * scale - screen.height()) <= 1F;
+        this.texture.setFilter(exact ? GL11.GL_NEAREST : GL11.GL_LINEAR);
+
+        /* The BBS viewport first, Resolve's picture over it: the picture is transparent only where
+         * the viewer shows the placeholder (DavinciCapture.keyHoles). */
+        int[] box = this.bbsViewport ? this.viewer() : null;
+
+        DavinciTabState.keyed = box != null;
+
+        DavinciTabState.lastShown = System.currentTimeMillis();
+
+        if (box != null)
+        {
+            /* Only the film's picture, as the export takes it -- not the editor viewport with its
+             * crosshair, size label and hotbar space. The texture is stored upside down. */
+            mchorse.bbs_mod.graphics.texture.Texture film = mchorse.bbs_mod.client.BBSRendering.getTexture();
+
+            if (film != null)
+            {
+                context.batcher.texturedBox(film, Colors.WHITE, box[0], box[1], box[2], box[3], 0, film.height, film.width, 0, film.width, film.height);
+            }
         }
 
         if (screen.frames() > 0)
         {
-            context.batcher.fullTexturedBox(this.texture, this.area.x, this.area.y, this.area.w, this.area.h);
+            context.batcher.texturedBox(DavinciCompositing.PREMULTIPLIED, this.texture, Colors.WHITE,
+                frame.x, frame.y, frame.w, frame.h, 0, 0, 1, 1, 1, 1);
         }
         else
         {
@@ -223,6 +322,10 @@ public class UIDavinciOverlay extends UIElement
             context.batcher.textCard(text, this.area.mx() - context.batcher.getFont().getWidth(text) / 2, this.area.my(), Colors.WHITE, Colors.A50);
         }
 
+        if (!screen.error().isEmpty())
+        {
+            context.batcher.textCard(screen.error(), this.area.x + 8, this.area.y + 8, Colors.WHITE, Colors.A50);
+        }
         if (screen.frames() > 0 && DavinciLinkClient.SERVER.connectionCount() == 0)
         {
             /* Without the link the tab is only Resolve: no film, no sync. Studio gets the link
@@ -232,7 +335,7 @@ public class UIDavinciOverlay extends UIElement
             context.batcher.textCard(hint, this.area.x + 8, this.area.ey() - 20, Colors.WHITE, Colors.A75 | 0x8a2b2b);
         }
 
-        if (this.area.isInside(context) && !this.inBbsViewport(context))
+        if (frame.isInside(context) && !this.inBbsViewport(context))
         {
             this.pointer(context);
             /* The editor's fields under Resolve are drawn first and claim the tooltip by their own
@@ -240,14 +343,7 @@ public class UIDavinciOverlay extends UIElement
             context.tooltip.set(context, null);
         }
 
-        int[] box = this.bbsViewport ? this.viewer() : null;
-
-        if (box != null)
-        {
-            this.panel.preview.area.set(box[0], box[1], box[2], box[3]);
-            this.panel.preview.render(context);
-        }
-
+        DavinciLinkNotice.render(this, this.panel, context);
         super.render(context);
     }
 }

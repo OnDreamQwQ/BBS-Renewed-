@@ -112,6 +112,19 @@ public final class KeybindOverrides
         return Collections.unmodifiableMap(registry);
     }
 
+    /** Retire a removed shortcut without changing saved presets or unrelated bindings. */
+    public static synchronized void unregister(String id)
+    {
+        KeyCombo combo = registry.remove(id);
+        defaultKeys.remove(id);
+
+        if (combo != null)
+        {
+            combo.keys.clear();
+            KeyCombo.getRegistrierte().remove(combo);
+        }
+    }
+
     /** Die eine Kategorie, die überall gilt — sie kollidiert mit jedem anderen Kontext. */
     private static final String GLOBAL = "all";
 
@@ -527,20 +540,13 @@ public final class KeybindOverrides
                     migrateLegacyKeys(parsed);
                     if (!parsed.isEmpty())
                     {
-                        presets.put(PRESET_LEFT_HAND, parsed);
-                        activePreset = PRESET_LEFT_HAND;
+                        presets.put(PRESET_LEFT_HAND, parsed); /* kept as a preset to pick; activating it changed keys behind the user's back */
                         LOG.info("Migrated legacy keybinds.json into '{}' preset", PRESET_LEFT_HAND);
                     }
                 }
                 catch (Exception ignored) {}
             }
-            else
-            {
-                /* Brand-new install: pick Left-Hand as the active preset
-                 *  so the user gets the curated layout out of the box. */
-                activePreset = PRESET_LEFT_HAND;
-            }
-            save();
+            save(); /* a new install stays on BBS Default; Left-Hand is offered, never chosen for the user */
         }
 
         /* Apply active preset's overrides to whatever combos already

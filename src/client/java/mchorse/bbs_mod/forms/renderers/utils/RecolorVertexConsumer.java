@@ -107,7 +107,6 @@ public class RecolorVertexConsumer implements VertexConsumer
         return this;
     }
 
-    //? if >=26.3 {
     @Override
     public VertexConsumer setUv3(float u, float v)
     {
@@ -116,7 +115,6 @@ public class RecolorVertexConsumer implements VertexConsumer
         return this;
     }
 
-    //?}
     /** Nur fuer Linienzuege; die Umfaerbung hat daran nichts zu tun. */
     @Override
     public VertexConsumer setLineWidth(float breite)

@@ -303,7 +303,6 @@ final class TextureStripExporter
          * frames-Liste in der .mcmeta => order bleibt leer => wir synthetisieren den
          * linearen Default selbst. frame.timeOr(default) ist genau das, was der alte
          * Callback als zweiten Wert lieferte. */
-        //? if >=1.21.2 {
         anim.frames().ifPresent((list) ->
         {
             for (AnimationFrame frame : list)
@@ -311,9 +310,6 @@ final class TextureStripExporter
                 order.add(new int[] {frame.index(), frame.timeOr(anim.defaultFrameTime())});
             }
         });
-        //?} else {
-        /*anim.forEachFrame((index, time) -> order.add(new int[] {index, time}));
-        *///?}
 
         if (order.isEmpty())
         {

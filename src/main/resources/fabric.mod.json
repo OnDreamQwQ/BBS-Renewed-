@@ -34,10 +34,16 @@
     "homepage": "https://github.com/AfrobamaYT/bbs-neu2",
     "sources": "https://github.com/AfrobamaYT/bbs-neu2"
   },
-  "license": "GPL-2.0-or-later",
+  "license": "MIT",
   "icon": "assets/bbs/icon.png",
   "environment": "*",
   "entrypoints": {
+    "lambdynlights:initializer": [
+      "mchorse.bbs_mod.compat.lambdynlights.ReplayDynamicLights"
+    ],
+    "preLaunch": [
+      "com.afrobama.bbstools.preload.LinuxFontBinding"
+    ],
     "main": [
       "mchorse.bbs_mod.BBSMod",
       "com.afrobama.bbstools.BBSToolsMod"
@@ -47,7 +53,8 @@
       "com.afrobama.bbstools.client.BBSToolsModClient",
       "com.blenderbridge.BlenderBridgeClient",
       "com.davincilink.DavinciLinkClient",
-      "mchorse.bbs_mod.ui.texturstudio.TexturStudioStart"
+      "mchorse.bbs_mod.ui.texturstudio.TexturStudioStart",
+      "mchorse.bbs_mod.ui.utils.renderers.InputRendererStart"
     ]
   },
   "mixins": [
@@ -88,9 +95,9 @@
   ],
   "accessWidener": "bbs.accesswidener",
   "depends": {
-    "fabricloader": ">=${loader_version}",
-    "minecraft": "~${minecraft_version}",
-    "java": ">=${java_version}",
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
     "fabric-api": "*"
   }
 }

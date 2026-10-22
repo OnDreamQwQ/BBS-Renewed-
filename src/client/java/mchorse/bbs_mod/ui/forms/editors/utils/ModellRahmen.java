@@ -13,7 +13,7 @@ import org.joml.Vector3f;
 
 /**
  * Frames a model in a preview from its measured size: look at the middle of its rest-pose
- * bounds, from a distance that fits its largest side. The fixed start (distance 15 = 2.25
+ * bounds, from a distance that fits the preview's perspective. The fixed start (distance 15 = 2.25
  * blocks, looking at y 1) only suits player-sized models -- a tall BOBJ showed only its feet
  * (audit 2026-10-13, finding 62). Cubic models are measured with
  * {@link CubicBoundingBoxRenderer#messen}, BOBJ models over their mesh vertices.
@@ -34,18 +34,43 @@ public final class ModellRahmen
             return instance != null;
         }
 
-        Vector3f skal = instance.getScale();
-        float w = (float) box.w * skal.x;
-        float h = (float) box.h * skal.y;
-        float d = (float) box.d * skal.z;
-        float groesste = Math.max(h, Math.max(w, d));
+        if (vorschau.area.w <= 0 || vorschau.area.h <= 0)
+        {
+            return false;
+        }
+
+        Vector3f skal = new Vector3f(instance.getScale());
+        /* ModelFormRenderer turns every model around Y. BOBJ's own renderer cancels this
+         * with a second turn; cubic models retain it, including their off-centre bounds. */
+        if (instance.getModel() instanceof Model)
+        {
+            skal.mul(-1, 1, -1);
+        }
+
+        float tanY = (float) Math.tan(vorschau.camera.fov / 2);
+        float tanX = tanY * vorschau.area.w / vorschau.area.h;
+        org.joml.Matrix4f view = new org.joml.Matrix4f()
+            .rotateZ(vorschau.camera.rotation.z)
+            .rotateX(vorschau.camera.rotation.x)
+            .rotateY(vorschau.camera.rotation.y);
         /* The preview's distance is x^2 / 100 blocks (UIModelRenderer.distance). One block at
          * least, so a tiny model is not pressed against the lens. */
-        float abstand = Math.max(1F, groesste * 1.2F);
+        float abstand = 1F;
+
+        for (int ecke = 0; ecke < 8; ecke++)
+        {
+            Vector3f punkt = new Vector3f((float) box.w * ((ecke & 1) == 0 ? -0.5F : 0.5F),
+                (float) box.h * ((ecke & 2) == 0 ? -0.5F : 0.5F),
+                (float) box.d * ((ecke & 4) == 0 ? -0.5F : 0.5F)).mul(skal);
+            view.transformDirection(punkt);
+            float rand = 1.1F * Math.max(Math.abs(punkt.x) / tanX, Math.abs(punkt.y) / tanY);
+
+            abstand = Math.max(abstand, punkt.z + Math.max(vorschau.camera.near, rand));
+        }
 
         vorschau.setPosition((float) (box.x + box.w / 2) * skal.x, (float) (box.y + box.h / 2) * skal.y,
             (float) (box.z + box.d / 2) * skal.z);
-        vorschau.setDistance(Math.round((float) Math.sqrt(abstand * 100F)));
+        vorschau.setDistance((int) Math.ceil(Math.sqrt(abstand * 100F)));
 
         return true;
     }

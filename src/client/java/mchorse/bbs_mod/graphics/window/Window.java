@@ -1,17 +1,13 @@
 package mchorse.bbs_mod.graphics.window;
 
+import org.lwjgl.sdl.SDLMouse;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=26.3 {
 import org.lwjgl.sdl.SDLError;
-import org.lwjgl.sdl.SDLMouse;
-//?} else {
-/*import org.lwjgl.glfw.GLFW;
-*///?}
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -22,21 +18,12 @@ import java.util.Map;
 
 public class Window
 {
-    //? if >=26.3 {
     public static final int CURSOR_DEFAULT = SDLMouse.SDL_SYSTEM_CURSOR_DEFAULT;
     public static final int CURSOR_TEXT = SDLMouse.SDL_SYSTEM_CURSOR_TEXT;
     public static final int CURSOR_POINTER = SDLMouse.SDL_SYSTEM_CURSOR_POINTER;
     public static final int CURSOR_CROSSHAIR = SDLMouse.SDL_SYSTEM_CURSOR_CROSSHAIR;
     public static final int CURSOR_EW_RESIZE = SDLMouse.SDL_SYSTEM_CURSOR_EW_RESIZE;
     public static final int CURSOR_NS_RESIZE = SDLMouse.SDL_SYSTEM_CURSOR_NS_RESIZE;
-    //?} else {
-    /*public static final int CURSOR_DEFAULT = GLFW.GLFW_ARROW_CURSOR;
-    public static final int CURSOR_TEXT = GLFW.GLFW_IBEAM_CURSOR;
-    public static final int CURSOR_POINTER = GLFW.GLFW_HAND_CURSOR;
-    public static final int CURSOR_CROSSHAIR = GLFW.GLFW_CROSSHAIR_CURSOR;
-    public static final int CURSOR_EW_RESIZE = GLFW.GLFW_HRESIZE_CURSOR;
-    public static final int CURSOR_NS_RESIZE = GLFW.GLFW_VRESIZE_CURSOR;
-    *///?}
     private static int verticalScroll;
     private static long lastScroll;
     private static final Map<Integer, Long> standardCursors = new HashMap<>();
@@ -65,23 +52,19 @@ public class Window
 
     public static boolean isMouseButtonPressed(int mouse)
     {
+        if (mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell() != null) return (mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell().maustasten & (1 << mouse)) != 0;
+
         return isNativeMouseButtonPressed(nativeMouseButton(mouse));
     }
 
     public static boolean isNativeMouseButtonPressed(int button)
     {
-        //? if >=26.3 {
         return button > 0 && button <= 32
             && (SDLMouse.nSDL_GetMouseState(0L, 0L) & (1 << (button - 1))) != 0;
-        //?} else {
-        /*return GLFW.glfwGetMouseButton(getWindow(), button) == GLFW.GLFW_PRESS;
-        *///?}
     }
 
-    /* GLFW (vor 26.3) zaehlt die Tasten wie BBS ab 0, SDL ab 1. */
     public static int nativeMouseButton(int button)
     {
-        //? if >=26.3 {
         return switch (button)
         {
             case 0 -> InputConstants.MOUSE_BUTTON_LEFT;
@@ -89,14 +72,10 @@ public class Window
             case 2 -> InputConstants.MOUSE_BUTTON_MIDDLE;
             default -> button + 1;
         };
-        //?} else {
-        /*return button;
-        *///?}
     }
 
     public static int legacyMouseButton(int button)
     {
-        //? if >=26.3 {
         return switch (button)
         {
             case InputConstants.MOUSE_BUTTON_LEFT -> 0;
@@ -104,14 +83,10 @@ public class Window
             case InputConstants.MOUSE_BUTTON_MIDDLE -> 2;
             default -> button - 1;
         };
-        //?} else {
-        /*return button;
-        *///?}
     }
 
     public static void getCursorPosition(double[] x, double[] y)
     {
-        //? if >=26.3 {
         try (MemoryStack stack = MemoryStack.stackPush())
         {
             java.nio.FloatBuffer nativeX = stack.mallocFloat(1);
@@ -121,9 +96,6 @@ public class Window
             x[0] = nativeX.get(0);
             y[0] = nativeY.get(0);
         }
-        //?} else {
-        /*GLFW.glfwGetCursorPos(getWindow(), x, y);
-        *///?}
     }
 
     /* ⛔ MODIFIKATOREN LAUFEN DURCH DEN UEBERNAHME-HALTER (2026-08-04 verdrahtet).
@@ -138,24 +110,32 @@ public class Window
      * Kosten ein volatile-Read je Abfrage. */
     public static boolean isCtrlPressed()
     {
+        if (mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell() != null) return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell().strg;
+
         return mchorse.bbs_mod.sonden.Sonden.eingabe.strg(
-            Minecraft.getInstance().hasControlDown());
+            PointerModifiers.pressed(Minecraft.getInstance().hasControlDown(), PointerModifiers.CONTROL));
     }
 
     public static boolean isShiftPressed()
     {
+        if (mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell() != null) return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell().umschalt;
+
         return mchorse.bbs_mod.sonden.Sonden.eingabe.umschalt(
-            Minecraft.getInstance().hasShiftDown());
+            PointerModifiers.pressed(Minecraft.getInstance().hasShiftDown(), PointerModifiers.SHIFT));
     }
 
     public static boolean isAltPressed()
     {
+        if (mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell() != null) return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell().alt;
+
         return mchorse.bbs_mod.sonden.Sonden.eingabe.alt(
-            Minecraft.getInstance().hasAltDown());
+            PointerModifiers.pressed(Minecraft.getInstance().hasAltDown(), PointerModifiers.ALT));
     }
 
     public static boolean isKeyPressed(int key)
     {
+        if (mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell() != null) return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell().tasten.contains(key);
+
         if (mchorse.bbs_mod.ui.utils.keys.LegacyKeyboardKeys.isUnmapped(key))
         {
             return false;
@@ -166,6 +146,8 @@ public class Window
 
     public static String getClipboard()
     {
+        if (mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell() != null) return mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell().zwischenablage;
+
         return Minecraft.getInstance().keyboardHandler.getClipboard();
     }
 
@@ -198,7 +180,13 @@ public class Window
      */
     public static void setClipboard(String string)
     {
-        //? if >=26.3 {
+        if (mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell() != null)
+        {
+            mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.aktuell().zwischenablage = string == null ? "" : string;
+
+            return;
+        }
+
         java.nio.ByteBuffer text = org.lwjgl.system.MemoryUtil.memUTF8(string == null ? "" : string);
 
         try
@@ -212,9 +200,6 @@ public class Window
         {
             org.lwjgl.system.MemoryUtil.memFree(text);
         }
-        //?} else {
-        /*Minecraft.getInstance().keyboardHandler.setClipboard(string);
-        *///?}
     }
 
     public static void setClipboard(BaseType data)
@@ -241,20 +226,12 @@ public class Window
 
     public static void moveCursor(int x, int y)
     {
-        //? if >=26.3 {
         SDLMouse.SDL_WarpMouseInWindow(getWindow(), x, y);
-        //?} else {
-        /*GLFW.glfwSetCursorPos(getWindow(), x, y);
-        *///?}
     }
 
     public static void setStandardCursor(int shape)
     {
-        //? if >=26.3 {
         if (SDLMouse.SDL_GetWindowRelativeMouseMode(getWindow()))
-        //?} else {
-        /*if (GLFW.glfwGetInputMode(getWindow(), GLFW.GLFW_CURSOR) == GLFW.GLFW_CURSOR_DISABLED)
-        *///?}
         {
             currentCursorShape = -1;
 
@@ -266,46 +243,17 @@ public class Window
             return;
         }
 
-        //? if >=26.3 {
         long cursor = standardCursors.computeIfAbsent(shape, SDLMouse::SDL_CreateSystemCursor);
 
         if (cursor == 0L || !SDLMouse.SDL_SetCursor(cursor))
         {
             throw new IllegalStateException("Cannot set BBS cursor: " + SDLError.SDL_GetError());
         }
-        //?} else {
-        /*long cursor = standardCursors.computeIfAbsent(shape, GLFW::glfwCreateStandardCursor);
-
-        GLFW.glfwSetCursor(getWindow(), cursor);
-        *///?}
         currentCursorShape = shape;
     }
 
     public static void resetCursor()
     {
-        setStandardCursor(CURSOR_DEFAULT);
-    }
-
-    /**
-     * Fangen oder freigeben des Mauszeigers fuer die Steuerung im Film-Editor.
-     */
-    public static void setMouseGrabbed(boolean grabbed)
-    {
-        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
-        double x = Minecraft.getInstance().mouseHandler.xpos();
-        double y = Minecraft.getInstance().mouseHandler.ypos();
-
-        //? if >=26.3 {
-        if (grabbed)
-        {
-            InputConstants.grabMouse(window, x, y);
-        }
-        else
-        {
-            InputConstants.releaseMouse(window, x, y);
-        }
-        //?} else {
-        /*GLFW.glfwSetInputMode(window.handle(), GLFW.GLFW_CURSOR, grabbed ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
-        *///?}
+        setStandardCursor(SDLMouse.SDL_SYSTEM_CURSOR_DEFAULT);
     }
 }

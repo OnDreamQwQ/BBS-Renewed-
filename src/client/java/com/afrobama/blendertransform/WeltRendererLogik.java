@@ -6,9 +6,7 @@ import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.graphics.Messpunkt;
 import mchorse.bbs_mod.graphics.Pufferprobe;
 import net.minecraft.client.Minecraft;
-//? if >=26.1 {
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-//?}
 import org.joml.Matrix4fc;
 import org.joml.Vector4f;
 
@@ -68,7 +66,6 @@ public final class WeltRendererLogik
      * gleichnamige Werte, die im selben Bild verschieden sind. Deshalb wird die Kameramatrix
      * GENAU HIER gestempelt, an der Stelle, die der Renderer wirklich benutzt.</p>
      */
-    //? if >=26.1 {
     public static void projektionStempeln(boolean bloecke,
         CameraRenderState kamera, Object nebel, Vector4f nebelFarbe, boolean himmel)
     {
@@ -93,20 +90,6 @@ public final class WeltRendererLogik
         BBSRendering.zeichenProjektionStempeln(projektion);
         BBSRendering.camera.set(kamera.viewRotationMatrix);
     }
-    //?} else {
-    /*/^* Vor 26.1 reicht renderLevel Projektion und Blickrotation einzeln herein (WorldRendererMixin). *^/
-    public static void projektionStempeln(boolean bloecke, Matrix4fc projektion, Matrix4fc blick,
-        Object nebel, Vector4f nebelFarbe, boolean himmel)
-    {
-        Messpunkt.zaehle("welt.himmel-" + himmel,
-            "nebelfarbe=" + (nebelFarbe == null ? "null" : nebelFarbe.x + "," + nebelFarbe.y + "," + nebelFarbe.z + "," + nebelFarbe.w)
-            + " | nebelpuffer=" + (nebel != null) + " | bloecke=" + bloecke
-            + " | projektion=" + (projektion == null ? "null" : String.valueOf(projektion.m00())));
-
-        BBSRendering.zeichenProjektionStempeln(projektion);
-        BBSRendering.camera.set(blick);
-    }
-    *///?}
 
     /**
      * {@code resize} @RETURN.

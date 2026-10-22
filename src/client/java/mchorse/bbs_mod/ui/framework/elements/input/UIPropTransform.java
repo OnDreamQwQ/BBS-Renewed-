@@ -3,7 +3,6 @@ package mchorse.bbs_mod.ui.framework.elements.input;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.joml.Matrix4f;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
@@ -70,8 +69,6 @@ public class UIPropTransform extends UITransform
         public boolean getGizmoMatrix(Matrix4f matrix);
     }
 
-    private static final double[] CURSOR_X = new double[1];
-    private static final double[] CURSOR_Y = new double[1];
 
     private static final Vector3f ZERO_RING_VEC = new Vector3f();
 
@@ -433,42 +430,19 @@ public class UIPropTransform extends UITransform
     /** The dedicated icon for a space (used on the dropdown trigger and in its list). */
     private Icon spaceIcon(TransformSpace space)
     {
-        switch (space)
-        {
-            case GLOBAL: return Icons.SPACE_GLOBAL;
-            /* The globe: no dedicated space_* sprite exists for WORLD, and a
-             * globe reads as "the map itself" better than a new flat glyph. */
-            case WORLD: return Icons.GLOBE;
-            case VIEW: return Icons.SPACE_VIEW;
-            case PARENT: return Icons.SPACE_PARENT;
-            default: return Icons.SPACE_LOCAL;
-        }
+        return space.icon;
     }
 
     /** The accent colour a space is tagged with in the picker. RGB only (no alpha):
      *  the colourful menu action builds its own bar + gradient from it. */
     private int spaceColor(TransformSpace space)
     {
-        switch (space)
-        {
-            case GLOBAL: return 0x4C8DFF;
-            case WORLD: return 0x2FBFD9;
-            case VIEW: return 0x43C67A;
-            case PARENT: return 0xB27BE0;
-            default: return 0xF0A63C;
-        }
+        return space.color;
     }
 
     private IKey spaceLabel(TransformSpace space)
     {
-        switch (space)
-        {
-            case GLOBAL: return UIKeys.TRANSFORMS_SPACE_GLOBAL;
-            case WORLD: return UIKeys.TRANSFORMS_SPACE_WORLD;
-            case VIEW: return UIKeys.TRANSFORMS_SPACE_VIEW;
-            case PARENT: return UIKeys.TRANSFORMS_SPACE_PARENT;
-            default: return UIKeys.TRANSFORMS_SPACE_LOCAL;
-        }
+        return space.label;
     }
 
     private Vector3f calculateLocalVector(double factor, Axis axis)
@@ -503,16 +477,16 @@ public class UIPropTransform extends UITransform
         IKey category = UIKeys.TRANSFORMS_KEYS_CATEGORY;
         Supplier<Boolean> active = () -> enabled.get() && this.editing;
 
-        this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, () -> this.enableMode(TransformOp.TRANSLATE)).active(enabled).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_SCALE, () -> this.enableMode(TransformOp.SCALE)).active(enabled).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, () -> this.enableMode(TransformOp.TRANSLATE)).active(() -> enabled.get() && !mchorse.bbs_mod.ui.film.replays.KeyframeGreifen.ueberKeys(this.getContext())).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_SCALE, () -> this.enableMode(TransformOp.SCALE)).active(() -> enabled.get() && !mchorse.bbs_mod.ui.film.replays.KeyframeGreifen.ueberKeys(this.getContext())).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_ROTATE, () -> this.enableMode(TransformOp.ROTATE)).active(enabled).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_COMBINED, () -> Gizmo.INSTANCE.toggleCombined()).strict().active(enabled).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_COMBINED, () -> Gizmo.INSTANCE.toggleCombined()).strict().active(() -> enabled.get() && !mchorse.bbs_mod.ui.film.replays.KeyframeGreifen.ueberKeys(this.getContext())).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_X, () -> this.setEditingAxis(Axis.X)).active(active).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_Y, () -> this.setEditingAxis(Axis.Y)).active(active).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_Z, () -> this.setEditingAxis(Axis.Z)).active(active).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_SPACE_MENU, this::openSpaceMenu).active(enabled).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_ROTATION_MODE, this::toggleRotationMode).active(enabled).category(category);
-
+        this.keys().register(Keys.TRANSFORMATIONS_RESET, () -> { this.reset(); this.refillTransform(); }).active(() -> enabled.get() && !this.editing && this.transform != null).strict().category(category);
         return this;
     }
 
@@ -603,7 +577,7 @@ public class UIPropTransform extends UITransform
             return null;
         }
 
-        return this.strategy.readout();
+        return this.numeric.isActive() ? this.numeric.display() + (this.getOp() == TransformOp.ROTATE ? "°" : "") : this.strategy.readout(); /* typed, not the mouse sweep (read 0.0° while typing) */
     }
 
     public GizmoDrag getDrag()
@@ -1085,19 +1059,14 @@ public class UIPropTransform extends UITransform
         this.hotkeyMode = hotkeyMode;
         this.drag = drag;
 
-        /* Scope the IK solve dump to this gesture — the log then holds exactly
-         * the drag being investigated (see ModelIKRuntime#logGesture). */
-        ModelIKRuntime.logGesture(true);
-
         this.cache.copy(this.transform = this.getTransform());
         Gizmo.INSTANCE.trackTransform(this);
 
+        /* Hotkeys may arrive before the next UI frame refreshes its mouse position. */
+        this.cursor.read(context);
         this.strategy = DragStrategyFactory.create(this.bridge, op, axis, axis2, variant, hotkeyMode);
         this.strategy.begin(context.mouseX, context.mouseY);
 
-        /* A host can hold the cursor back on the frame an edit starts — controlling an actor
-         * pins it to -1/-1 and only hands it over once one is running, so the anchor above
-         * comes from a position the pointer was never at (see DragCursor#armReanchor). */
         this.cursor.armReanchor(context.mouseX, context.mouseY);
         this.middleAxis.bearbeitungBegonnen(context.mouseX, context.mouseY);
 
@@ -1187,8 +1156,6 @@ public class UIPropTransform extends UITransform
 
     private void disable()
     {
-        ModelIKRuntime.logGesture(false);
-
         this.editing = false;
         this.axis2 = null;
         this.hotkeyMode = false;
@@ -1207,6 +1174,7 @@ public class UIPropTransform extends UITransform
 
     public void acceptChanges()
     {
+        mchorse.bbs_mod.ui.film.GestenKeys.behalten();
         this.disable();
         this.setTransform(this.transform);
         this.endGesture();
@@ -1221,12 +1189,11 @@ public class UIPropTransform extends UITransform
             return;
         }
 
-        /* Rewind BEFORE tearing down: restore() routes a pivot-session revert
-         * through the session's per-bone snapshots, and disable() nulls that
-         * session. Do it the other way round and the rewind falls back to the
-         * per-channel path, which fans the primary's values onto the whole
-         * selection — the bones come back crooked instead of where they were. */
+        /* Rewind BEFORE tearing down: restore() reverts a pivot session through its per-bone
+         * snapshots, which disable() nulls; the other order fans the primary's values onto the
+         * whole selection. Keys the gesture created at the playhead go too (GestenKeys). */
         this.restore();
+        mchorse.bbs_mod.ui.film.GestenKeys.verwerfen();
         this.disable();
         this.setTransform(this.transform);
     }
@@ -1316,11 +1283,11 @@ public class UIPropTransform extends UITransform
 
         /* The cursor was free to roam while typing; re-anchor the precision
          * tracking here so the resumed drag doesn't inherit a stale lag. */
-        this.cursor.anchor(context.mouseX, context.mouseY);
+        this.cursor.resume(context.mouseX, context.mouseY);
 
         if (this.strategy != null)
         {
-            this.strategy.begin(context.mouseX, context.mouseY);
+            this.strategy.begin(this.cursor.rawX(context.mouseX), this.cursor.rawY(context.mouseY));
         }
 
         this.setTransform(this.transform);
@@ -1514,28 +1481,16 @@ public class UIPropTransform extends UITransform
     }
 
     /**
-     * Advance the live gesture: wrap the cursor at the window edges (re-anchoring
-     * the strategy at the teleported position) and feed the strategy the cursor —
+     * Advance the live gesture: wrap the visible cursor while preserving its virtual path —
      * virtual (Shift-slowed) for ray gestures, raw for the additive fallback,
      * which damps Shift through its step factor instead.
      */
     void updateDrag(UIContext context)   /* paketprivat: UITransformHandler treibt verborgen */
     {
-        /* UIContext.mouseX can't be used because when cursor is outside of window
-         * its position stops being updated. That's why it has to be queried manually
-         * through GLFW...
-         *
-         * It gets updated outside the window only when one of mouse buttons is
-         * being held! */
-        Window.getCursorPosition(CURSOR_X, CURSOR_Y);
-
-        Minecraft mc = Minecraft.getInstance();
-        int w = mc.getWindow().getScreenWidth();
-
-        double rawX = CURSOR_X[0];
-        double fx = Math.ceil(w / (double) context.menu.width);
-        int border = 5;
-        int borderPadding = border + 1;
+        if (!this.cursor.read(context))
+        {
+            return;
+        }
 
         /* Anchored without a cursor (see startEdit): re-anchor here instead of advancing, or
          * the whole distance to the pointer's real position arrives as one step. */
@@ -1553,41 +1508,10 @@ public class UIPropTransform extends UITransform
 
         this.cursor.advance(context.mouseX, context.mouseY, this.strategy != null ? this.strategy.fineFactor() : DragStrategy.FINE_DRAG_FACTOR);
 
-        if (rawX <= border || rawX >= w - border)
-        {
-            int wrapX;
-
-            if (rawX <= border)
-            {
-                Window.moveCursor(w - borderPadding, (int) mc.mouseHandler.ypos());
-                wrapX = context.menu.width - (int) (borderPadding / fx);
-            }
-            else
-            {
-                Window.moveCursor(borderPadding, (int) mc.mouseHandler.ypos());
-                wrapX = (int) (borderPadding / fx);
-            }
-
-            this.checker.mark();
-
-            /* The wrap re-anchors the drag at the teleported position, so the
-             * virtual cursor resets there too — no lag carries across the seam. */
-            this.cursor.anchor(wrapX, context.mouseY);
-
-            if (this.strategy != null)
-            {
-                this.strategy.begin(wrapX, context.mouseY);
-            }
-
-            this.middleAxis.ursprungVersetzen(wrapX, context.mouseY);
-
-            return;
-        }
-
         /* Mittelklick gehalten: die Achse folgt dem Zeiger. Ruft nur bei echter Aenderung
          * setEditingAxis, sonst wuerde die Bearbeitung jedes Bild auf ihre Startwerte
          * zurueckgespult. */
-        this.middleAxis.bildAktualisieren(context.mouseX, context.mouseY);
+        this.middleAxis.bildAktualisieren(this.cursor.rawX(context.mouseX), this.cursor.rawY(context.mouseY));
 
         if (this.strategy != null)
         {
@@ -1597,13 +1521,17 @@ public class UIPropTransform extends UITransform
             }
             else
             {
-                this.strategy.update(context.mouseX, context.mouseY);
+                this.strategy.update(this.cursor.rawX(context.mouseX), this.cursor.rawY(context.mouseY));
             }
 
             this.strategy.logDrag();
         }
 
         this.setTransform(this.transform);
+        if (this.cursor.wrap(context))
+        {
+            this.checker.mark();
+        }
     }
 
     @Override

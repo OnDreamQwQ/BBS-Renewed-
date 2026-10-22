@@ -568,6 +568,8 @@ public class UITopbarNano extends UIElement
 						 * Reiter oeffnet, und ein Eintrag ohne Ziel waere wieder eine Attrappe. */
 						menu.action(Icons.SPHERE, IKey.raw("Render Animation"),
 							UIRenderReiterNano::rendernStarten);
+						menu.action(Icons.FILM, com.davincilink.DavinciProxy.RENDER,
+							() -> com.davincilink.DavinciProxy.render(panel));
 					}
 				}
 				case "Window" ->

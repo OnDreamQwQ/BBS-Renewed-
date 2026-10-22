@@ -2,12 +2,8 @@ package com.afrobama.bbstools.kernel.logik;
 
 import mchorse.bbs_mod.morphing.IMorphProvider;
 import net.minecraft.nbt.CompoundTag;
-//? if >=1.21.6 {
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-//?} else {
-/*import net.minecraft.nbt.Tag;
-*///?}
 
 /**
  * Logik hinter {@code PlayerEntityMixin} — die Gestalt eines Spielers ueberlebt den Ausloggen.
@@ -31,11 +27,7 @@ public final class SpielerFormSpeichernLogik
     private SpielerFormSpeichernLogik() {}
 
     /** {@code Player.addAdditionalSaveData} @TAIL */
-    //? if >=1.21.6 {
     public static void schreiben(Object spieler, ValueOutput ausgabe)
-    //?} else {
-    /*public static void schreiben(Object spieler, CompoundTag ausgabe)
-    *///?}
     {
         if (!(spieler instanceof IMorphProvider traeger))
         {
@@ -48,11 +40,7 @@ public final class SpielerFormSpeichernLogik
          * nicht still als leeres Feld enden. */
         if (traeger.getMorph().toNbt() instanceof CompoundTag daten)
         {
-            //? if >=1.21.6 {
             ausgabe.store("BBSMorph", CompoundTag.CODEC, daten);
-            //?} else {
-            /*ausgabe.put("BBSMorph", daten);
-            *///?}
         }
     }
 
@@ -62,24 +50,13 @@ public final class SpielerFormSpeichernLogik
      * <p>{@code read} gibt ein Optional — die alte {@code contains}-Pruefung faellt damit weg,
      * und der Fall "Feld da, aber kaputt" wird still uebersprungen statt zu werfen.</p>
      */
-    //? if >=1.21.6 {
     public static void lesen(Object spieler, ValueInput eingabe)
-    //?} else {
-    /*public static void lesen(Object spieler, CompoundTag eingabe)
-    *///?}
     {
         if (!(spieler instanceof IMorphProvider traeger))
         {
             return;
         }
 
-        //? if >=1.21.6 {
         eingabe.read("BBSMorph", CompoundTag.CODEC).ifPresent(daten -> traeger.getMorph().fromNbt(daten));
-        //?} else {
-        /*if (eingabe.contains("BBSMorph"))
-        {
-            traeger.getMorph().fromNbt(eingabe.getCompound("BBSMorph"));
-        }
-        *///?}
     }
 }

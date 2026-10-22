@@ -27,7 +27,6 @@ public final class NativeTargetPipeline
 
     private NativeTargetPipeline() {}
 
-    //? if >=26.1 {
     private static final class TargetVariant extends RenderPipeline
     {
         TargetVariant(RenderPipeline original, Identifier location, ColorTargetState[] targets, DepthStencilState depth)
@@ -39,7 +38,6 @@ public final class NativeTargetPipeline
                 original.pushConstantSize(), original.getSortKey());
         }
     }
-    //?}
 
     public static RenderPipeline forAttachments(RenderPipeline pipeline, RenderPassDescriptor descriptor)
     {
@@ -97,13 +95,7 @@ public final class NativeTargetPipeline
             .collect(java.util.stream.Collectors.joining("_")) + (noDepth ? "_no_depth" : "");
         Identifier location = Identifier.fromNamespaceAndPath("bbs", "target_variants/"
             + original.getLocation().getNamespace() + "/" + original.getLocation().getPath() + "/" + suffix);
-        //? if >=26.1 {
         RenderPipeline variant = new TargetVariant(original, location, targets, noDepth ? null : original.getDepthStencilState());
-        //?} else {
-        /*/^* Vor 26.1 gibt es nur OpenGL: ein GL-Programm haengt nicht vom Zielformat ab, und ohne
-         * Tiefenanhang wirkt der Tiefentest nicht -- die Pipeline selbst passt. *^/
-        RenderPipeline variant = original;
-        *///?}
         cache.put(key, new WeakReference<>(variant));
         originals.put(variant, original);
         return variant;

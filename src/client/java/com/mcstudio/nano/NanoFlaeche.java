@@ -264,9 +264,8 @@ public class NanoFlaeche extends UIElement
 	 * surfaces never were, their search fields stayed mute (measured 2026-10-14) */
 	private static void texteingabe(NanoFlaeche flaeche, boolean an)
 	{
-		//? if >=26.3 {
 		net.minecraft.client.Minecraft.getInstance().textInputManager().onTextInputFocusChange(flaeche, an);
-		//?}
+		NanoTextFokus.synchronisieren(flaeche);
 	}
 
 	/**
@@ -461,7 +460,7 @@ public class NanoFlaeche extends UIElement
 
 		if (this.dirty && !ANSTEHEND.contains(this))
 		{
-			ANSTEHEND.add(this);
+			ANSTEHEND.add(mchorse.bbs_mod.arbeitsplatz.Aufgeschoben.merken(this));
 		}
 
 		if (this.textur != null)
@@ -487,6 +486,16 @@ public class NanoFlaeche extends UIElement
 		return this.rollen;
 	}
 
+	public void rolleZu(float versatz)
+	{
+		float vorher = this.rollen;
+		this.rollen = Math.max(0F, Math.min(this.rollGrenze, versatz));
+		if (this.rollen != vorher)
+		{
+			this.neuMalen();
+		}
+	}
+
 	/** Obergrenze setzen — der Zeichner kennt seine Zeilenzahl, die Flaeche nicht. */
 	public void rollGrenze(float grenze)
 	{
@@ -501,8 +510,7 @@ public class NanoFlaeche extends UIElement
 	@Override
 	protected boolean subMouseScrolled(UIContext context)
 	{
-		/* ⛔ Rad ZOOMT, wenn der Zeichner es kann — Blenders Zeitleiste macht das, und die
-		 * alte hier ebenfalls (Scale.zoomAnchor). Nur zu rollen ist der Ruecksschritt. */
+		/* Zoom when supported (Scale.zoomAnchor); otherwise scroll rows. */
 		if (this.zoomHandler != null && this.nimmtEingabe(context))
 		{
 			this.zoomHandler.accept(context.mouseWheel > 0 ? 0.8F : 1.25F);
@@ -516,15 +524,7 @@ public class NanoFlaeche extends UIElement
 			return false;
 		}
 
-		float vorher = this.rollen;
-
-		this.rollen = Math.max(0F, Math.min(this.rollGrenze,
-			this.rollen - (float) context.mouseWheel * 3F));
-
-		if (this.rollen != vorher)
-		{
-			this.neuMalen();
-		}
+		this.rolleZu(this.rollen - (float) context.mouseWheel * 3F);
 
 		return true;
 	}
@@ -632,6 +632,7 @@ public class NanoFlaeche extends UIElement
 
 			if (taste == InputConstants.KEY_RETURN || taste == InputConstants.KEY_ESCAPE)
 			{
+				if (taste == InputConstants.KEY_RETURN) this.tastenHandler.accept(this.fokus, '\n'); /* as documented at beimTippen */
 				this.fokus = "";
 				this.dirty = true;
 				texteingabe(this, false);
@@ -675,20 +676,19 @@ public class NanoFlaeche extends UIElement
 		return zone == null ? "" : zone.id();
 	}
 
-	/** Client-Tick (Render-Thread, zwischen den Frames): alle angemeldeten Flaechen malen. */
-	public static void tickAbarbeiten()
+	/** Client-Tick (Render-Thread, zwischen den Frames): alle angemeldeten Flaechen malen; true, wenn welche anstanden. */
+	public static boolean tickAbarbeiten()
 	{
-		if (ANSTEHEND.isEmpty())
-		{
-			return;
-		}
+		boolean gemalt = !ANSTEHEND.isEmpty();
 
 		for (NanoFlaeche flaeche : new ArrayList<>(ANSTEHEND))
 		{
-			flaeche.offscreenMalen();
+			mchorse.bbs_mod.arbeitsplatz.Aufgeschoben.ausfuehren(flaeche, flaeche::offscreenMalen);
 		}
 
 		ANSTEHEND.clear();
+
+		return gemalt;
 	}
 
 	private void offscreenMalen()
@@ -716,7 +716,7 @@ public class NanoFlaeche extends UIElement
 		{
 			if (this.textur == null)
 			{
-				this.textur = NanoRessourcen.textur();
+				this.textur = NanoRessourcen.textur(this);
 				this.fbo = NanoRessourcen.fbo(this.textur);
 				this.rbo = NanoRessourcen.rbo(this.textur);
 			}
@@ -773,7 +773,7 @@ public class NanoFlaeche extends UIElement
 		{
 			if (this.textur == null)
 			{
-				this.textur = NanoRessourcen.textur();
+				this.textur = NanoRessourcen.textur(this);
 			}
 
 			if (breite != this.texBreite || hoehe != this.texHoehe)

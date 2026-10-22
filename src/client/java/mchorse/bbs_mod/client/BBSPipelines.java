@@ -209,13 +209,8 @@ public final class BBSPipelines
             bauer.withDepthStencilState(vorlage.getDepthStencilState());
         }
 
-        //? if >=26.3 {
         for (int i = 0; i < vorlage.getColorTargetStates().size(); i++)
-        //?} else {
-        /*if (vorlage.getColorTargetState() != null)
-        *///?}
         {
-            //? if >=26.3 {
             ColorTargetState state = vorlage.getColorTargetStates().get(i);
 
             if (state == null)
@@ -226,9 +221,6 @@ public final class BBSPipelines
             {
                 bauer.withColorTargetState(i, state);
             }
-            //?} else {
-            /*bauer.withColorTargetState(vorlage.getColorTargetState());
-            *///?}
         }
 
         /* Die Bindegruppen bestimmen, welche Uniform-Bloecke und Sampler der Shader

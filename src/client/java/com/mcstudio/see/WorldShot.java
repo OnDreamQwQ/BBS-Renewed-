@@ -304,11 +304,7 @@ public final class WorldShot
 			/* Render ONLY the world — no HUD (that is drawn later in GameRenderer.render, which we do NOT call).
 			 * Uses the current live render tick counter (same one the game frame uses) for interpolation. */
 			DeltaTracker tickCounter = client.getDeltaTracker();
-			//? if >=26.3 {
 			gameRenderer.renderLevel();
-			//?} else {
-			/*gameRenderer.renderLevel(tickCounter);
-			*///?}
 
 			/* 26.2: bindWrite/unbindWrite sind entfallen. Ein Renderziel wird nicht mehr global
 			 * gebunden, sondern beim Anlegen eines RenderPass benannt -- wer woandershin
@@ -381,7 +377,6 @@ public final class WorldShot
 
 		try
 		{
-			//? if >=26.3 {
 			org.joml.Vector3fc nebel = client.level.environmentAttributes()
 				.getValue(net.minecraft.world.attribute.EnvironmentAttributes.FOG_COLOR, wo);
 
@@ -391,20 +386,6 @@ public final class WorldShot
 			{
 				return new float[]{ nebel.x(), nebel.y(), nebel.z() };
 			}
-			//?} else {
-			/*//? if >=1.21.11 {
-			int nebel = client.level.environmentAttributes()
-				.getValue(net.minecraft.world.attribute.EnvironmentAttributes.FOG_COLOR, wo);
-			//?} else {
-			/^net.minecraft.client.renderer.FogParameters f = mchorse.bbs_mod.compat.gpu.Vorgaben.nebelParameter();
-			int nebel = net.minecraft.util.ARGB.colorFromFloat(1F, f.red(), f.green(), f.blue());
-			^///?}
-
-			if ((nebel & 0xFFFFFF) != 0)
-			{
-				return entpacken(nebel);
-			}
-			*///?}
 		}
 		catch (Throwable ignored)
 		{
@@ -413,7 +394,6 @@ public final class WorldShot
 
 		try
 		{
-			//? if >=26.3 {
 			org.joml.Vector3fc himmel = client.level.environmentAttributes()
 				.getValue(net.minecraft.world.attribute.EnvironmentAttributes.SKY_COLOR, wo);
 
@@ -421,19 +401,6 @@ public final class WorldShot
 			{
 				return new float[]{ himmel.x(), himmel.y(), himmel.z() };
 			}
-			//?} else {
-			/*//? if >=1.21.11 {
-			int himmel = client.level.environmentAttributes()
-				.getValue(net.minecraft.world.attribute.EnvironmentAttributes.SKY_COLOR, wo);
-			//?} else {
-			/^int himmel = client.level.getSkyColor(wo, 1F);
-			^///?}
-
-			if ((himmel & 0xFFFFFF) != 0)
-			{
-				return entpacken(himmel);
-			}
-			*///?}
 		}
 		catch (Throwable ignored)
 		{

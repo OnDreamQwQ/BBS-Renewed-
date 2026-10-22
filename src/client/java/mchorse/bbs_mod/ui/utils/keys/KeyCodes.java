@@ -3,11 +3,7 @@ package mchorse.bbs_mod.ui.utils.keys;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.utils.OS;
 import mchorse.bbs_mod.l10n.L10n;
-//? if >=26.3 {
 import org.lwjgl.sdl.SDLKeyboard;
-//?} else {
-/*import org.lwjgl.glfw.GLFW;
-*///?}
 import org.lwjgl.sdl.SDLScancode;
 
 import java.util.HashMap;
@@ -151,18 +147,9 @@ public class KeyCodes
             case SDLScancode.SDL_SCANCODE_RGUI: return "R." + (OS.CURRENT == OS.MACOS ? "Cmd" : "Win");
         }
 
-        //? if >=26.3 {
         String name = SDLKeyboard.SDL_GetKeyName(SDLKeyboard.SDL_GetKeyFromScancode(keyCode, (short) 0, true));
-        //?} else {
-        /*String name = GLFW.glfwGetKeyName(keyCode, 0);
-        *///?}
 
-        /* Der Ziffernblock liegt bei SDL von KP_DIVIDE bis KP_PERIOD, bei GLFW von KP_0 bis KP_EQUAL. */
-        //? if >=26.3 {
         if ((keyCode >= SDLScancode.SDL_SCANCODE_KP_DIVIDE && keyCode <= SDLScancode.SDL_SCANCODE_KP_PERIOD) || keyCode == SDLScancode.SDL_SCANCODE_KP_EQUALS)
-        //?} else {
-        /*if (keyCode >= GLFW.GLFW_KEY_KP_0 && keyCode <= GLFW.GLFW_KEY_KP_EQUAL)
-        *///?}
         {
             switch (keyCode)
             {

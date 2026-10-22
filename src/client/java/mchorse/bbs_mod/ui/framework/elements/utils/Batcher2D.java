@@ -24,10 +24,8 @@ import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 
-import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import mchorse.bbs_mod.mixin.client.GuiGraphicsExtractorAccessor;
@@ -45,7 +43,8 @@ public class Batcher2D
     private static FontRenderer fontRenderer = new FontRenderer();
 
     private GuiGraphicsExtractor context;
-    private FontRenderer font;
+    /** What text calls draw with; a TrueType label or subtitle swaps it for its own and back (BBS FS b0224f806) */
+    public FontRenderer font;
 
     /** Mirror of the extractor's private scissor stack ({@link #clip}/{@link #unclip} sind
      *  BBS' einzige Eintritte); {@code null} = kein Clipping. */
@@ -646,7 +645,7 @@ public class Batcher2D
         }
 
         /* P1 Vektor-Text: DER Trichter — alle 128 text()-Aufrufstellen laufen hier durch. */
-        if (mchorse.bbs_mod.ui.framework.elements.utils.schrift.VektorSchrift.zeichnet(label))
+        if (!this.font.isTrueType() && mchorse.bbs_mod.ui.framework.elements.utils.schrift.VektorSchrift.zeichnet(label))
         {
             mchorse.bbs_mod.ui.framework.elements.utils.schrift.VektorSchrift.holen().zeichne(this, label, x, y, color, shadow);
 

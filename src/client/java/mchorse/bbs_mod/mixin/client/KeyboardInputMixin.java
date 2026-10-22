@@ -39,12 +39,7 @@ public abstract class KeyboardInputMixin extends ClientInput
 
         if (vektor instanceof Vec2 neu)
         {
-            //? if >=1.21.5 {
             this.moveVector = neu;
-            //?} else {
-            /*this.leftImpulse = neu.x;
-            this.forwardImpulse = neu.y;
-            *///?}
         }
     }
 }

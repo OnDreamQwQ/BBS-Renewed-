@@ -50,6 +50,13 @@ public final class GameRendererPreviewPrePassLogik
     public static void render(DeltaTracker tickCounter)
     {
         if (PreviewPassState.PREVIEW_PASS_ACTIVE || ZweitKamera.aktiv()) return;
+
+        /* The film camera's docked view (Blender Animation workspace). Without PREVIEW_PASS_ACTIVE:
+         * that flag forces full-bright light for the old world-less preview; this pass renders the
+         * whole world through ZweitKamera and must look like the camera does. */
+        mchorse.bbs_mod.ui.film.FilmKameraAnsicht.zeichnen(tickCounter);
+        mchorse.bbs_mod.arbeitsplatz.Arbeitsplaetze.weltZeichnen(tickCounter);
+
         if (!CameraPreviewPerf.ENABLED) return;
 
         List<ActiveCameraClipRegistry.Active> active = ActiveCameraClipRegistry.snapshot();

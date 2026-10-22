@@ -53,9 +53,18 @@ public class UIFilmControllerKeys
             .category(category);
         c.keys().register(Keys.FILM_CONTROLLER_INSERT_FRAME, () ->
         {
-            c.insertFrame();
+            if (!mchorse.bbs_mod.ui.film.replays.FilmPoseKey.insert(c.panel, c.panel.getCursor()))
+            {
+                c.insertFrame();
+            }
             UIUtils.playClick();
         }).active(hasActor).category(category);
+        mchorse.bbs_mod.ui.film.replays.FilmZeitSchieben.anmelden(c, hasActor, category);
+        c.keys().register(mchorse.bbs_mod.ui.film.FilmStufenVorschau.TASTE, () -> mchorse.bbs_mod.ui.film.FilmStufenVorschau.umschalten(c.panel)).strict().category(category);
+        c.keys().register(mchorse.bbs_mod.ui.film.AutoKeyTaste.TASTE, () -> mchorse.bbs_mod.ui.film.AutoKeyTaste.umschalten(c.panel)).strict().category(category);
+        c.keys().register(mchorse.bbs_mod.ui.film.markers.MarkerSprung.NAECHSTER, () -> mchorse.bbs_mod.ui.film.markers.MarkerSprung.springen(c.panel, 1)).strict().category(category);
+        c.keys().register(mchorse.bbs_mod.ui.film.markers.MarkerSprung.VORIGER, () -> mchorse.bbs_mod.ui.film.markers.MarkerSprung.springen(c.panel, -1)).strict().category(category);
+        c.keys().register(mchorse.bbs_mod.ui.film.markers.MarkerKeys.MARKER_ADD, () -> mchorse.bbs_mod.ui.film.markers.MarkerSprung.setzen(c.panel)).strict().category(category);
         c.keys().register(Keys.FILM_CONTROLLER_TOGGLE_CONTROL, c::toggleControl).category(category);
         c.keys().register(Keys.FILM_CONTROLLER_TOGGLE_ORBIT_MODE, c::toggleOrbitMode).category(category);
         registerCameraModeKey(c, Keys.FILM_CONTROLLER_CAMERA_MODE_CAMERA, UIFilmController.CAMERA_MODE_CAMERA, category);

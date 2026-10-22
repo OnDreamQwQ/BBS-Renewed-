@@ -28,6 +28,15 @@ public class UIItemStack extends UIElement
     private ItemStack stack;
     private boolean opened;
 
+    private mchorse.bbs_mod.ui.utils.icons.Icon placeholder;
+
+    public UIItemStack placeholder(mchorse.bbs_mod.ui.utils.icons.Icon icon)
+    {
+        this.placeholder = icon;
+
+        return this;
+    }
+
     public UIItemStack(Consumer<ItemStack> callback)
     {
         this.stack = ItemStack.EMPTY;
@@ -108,6 +117,11 @@ public class UIItemStack extends UIElement
             matrices.pushPose();
             context.batcher.getContext().item(this.stack, this.area.x + (slot - 16) / 2, this.area.my() - 8);
             matrices.popPose();
+        }
+        else if (this.placeholder != null)
+        {
+            /* A ghost icon while empty, like vanilla's armor slots (BBS FS 996eb0adc) */
+            context.batcher.icon(this.placeholder, Colors.A50 | Colors.WHITE, this.area.x + (slot - 16) / 2, this.area.my() - 8);
         }
 
         FontRenderer font = context.batcher.getFont();

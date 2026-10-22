@@ -72,7 +72,6 @@
     "UIFilmControllerTrackerPovMixin",
     "UIKeybindsHintMixin",
     "UIPickableFormRendererLodBypassMixin",
-    "UIClipsDragEdgeCrashFixMixin",
     "UIOverlayMinSizeMixin",
     "FormCategoriesAddCameraMixin"
   ],

@@ -176,13 +176,13 @@ public class UIAnimationStateEditor extends UIElement
             this.keys.add(sheet.isBoneTrack ? sheet.title.get() : StringUtils.fileName(sheet.id));
         }
 
+        sheets.removeIf((v) -> v.id.equals("anchor"));
+
+        /* If the track filter empties the list, keep the timeline: the filter lives in its menu (BBS FS a86b0688e) */
+        boolean hadTracks = !sheets.isEmpty();
+
         sheets.removeIf((v) ->
         {
-            if (v.id.equals("anchor"))
-            {
-                return true;
-            }
-
             String filterKey = UIReplaysEditor.getSheetFilterKey(v);
 
             for (String s : BBSSettings.disabledSheets.get())
@@ -219,7 +219,7 @@ public class UIAnimationStateEditor extends UIElement
             lastForm = form;
         }
 
-        if (!sheets.isEmpty())
+        if (!sheets.isEmpty() || hadTracks)
         {
             this.keyframeEditor = new UIKeyframeEditor((consumer) -> new UIAnimationStateKeyframes(this.editor, consumer)).target(this.editArea);
             this.keyframeEditor.relative(this).h(1F).wTo(this.editArea.area);
@@ -281,6 +281,7 @@ public class UIAnimationStateEditor extends UIElement
                 this.keyframeEditor.view.addSheet(sheet);
             }
 
+            mchorse.bbs_mod.ui.film.replays.SpurGruppen.overlaysMerken(this.keyframeEditor.view);
             this.addAfter(this.editArea, this.keyframeEditor);
         }
 
@@ -456,7 +457,7 @@ public class UIAnimationStateEditor extends UIElement
          * keeps as-is and GLOBAL/VIEW reorient away from. This editor had the two
          * swapped, so its LOCAL gizmo drew the parent's axes. forceMatrix keeps
          * the rotation-bearing matrix for the axis sampler regardless. */
-        Matrix4f matrix = (forceMatrix || bone.b) ? map.get(bone.a).matrix() : map.get(bone.a).origin();
+        Matrix4f matrix = mchorse.bbs_mod.ui.utils.GizmoGimbal.merken(forceMatrix || bone.b, map.get(bone.a));
 
         return matrix == null ? Matrices.EMPTY_4F : matrix;
     }
@@ -464,6 +465,9 @@ public class UIAnimationStateEditor extends UIElement
     @Override
     public void render(UIContext context)
     {
+        /* Overlay track counts changed in the settings while this stayed open (BBS FS 559641a11) */
+        if (this.keyframeEditor != null && mchorse.bbs_mod.ui.film.replays.SpurGruppen.overlaysVeraltet(this.keyframeEditor.view)) this.setState(this.state);
+
         if (this.keyframeEditor != null)
         {
             UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(this.keyframeEditor);

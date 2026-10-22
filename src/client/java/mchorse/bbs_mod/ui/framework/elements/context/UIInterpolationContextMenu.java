@@ -203,7 +203,18 @@ public class UIInterpolationContextMenu extends UIContextMenu
             combo = new KeyCombo(label, interp.getKeyCode(), InputConstants.KEY_LCONTROL);
         }
 
-        this.keys().register(combo.category(category), icon::clickItself);
+        /* Per Taste gewaehlt schliesst der Waehler (Blender: T, C, fertig). Offen fing er die naechste
+         * Taste ab -- R ist hier Circle, S Elastic: "T T, dann R X 45" verstellte die Interpolation
+         * statt zu drehen (2026-10-18). Per Mausklick bleibt er offen, fuer die Parameter darunter. */
+        this.keys().register(combo.category(category), () ->
+        {
+            icon.clickItself();
+
+            if (this.getContext() != null)
+            {
+                this.getContext().closeContextMenu();
+            }
+        });
     }
 
     public UIInterpolationContextMenu callback(Runnable callback)

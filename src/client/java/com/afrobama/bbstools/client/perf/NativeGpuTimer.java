@@ -33,12 +33,8 @@ public final class NativeGpuTimer implements AutoCloseable
         float period = this.device.getDeviceInfo().timestampPeriod();
         TimestampPairs.validateClock(bits, period);
         int queryCount = Math.multiplyExact(pairCount, 2);
-        //? if >=26.1 {
         this.pool = GpuBackend.isOpenGl() ? this.device.createTimestampQueryPool(queryCount)
             : new NativeVulkanQueryPool(GpuBackend.vulkanDevice(), queryCount);
-        //?} else {
-        /*this.pool = this.device.createTimestampQueryPool(queryCount);
-        *///?}
         this.pairs = new TimestampPairs(this.pool, pairCount, bits, period);
         LIVE.add(this);
     }
@@ -54,7 +50,6 @@ public final class NativeGpuTimer implements AutoCloseable
     {
         if (GpuBackend.isOpenGl())
             return org.lwjgl.opengl.GL15C.glGetQueryi(org.lwjgl.opengl.GL33C.GL_TIMESTAMP, org.lwjgl.opengl.GL15C.GL_QUERY_COUNTER_BITS);
-        //? if >=26.1 {
         com.mojang.renderpearl.backend.vulkan.VulkanDevice device = GpuBackend.vulkanDevice();
         try (MemoryStack stack = MemoryStack.stackPush())
         {
@@ -66,9 +61,6 @@ public final class NativeGpuTimer implements AutoCloseable
             if (family < 0 || family >= families.remaining()) throw new IllegalStateException("Actual graphics queue family is invalid");
             return families.get(family).timestampValidBits();
         }
-        //?} else {
-        /*throw new IllegalStateException("Before Minecraft 26.1 there is only OpenGL");
-        *///?}
     }
 
     private void requireOpen()

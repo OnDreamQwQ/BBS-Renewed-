@@ -40,9 +40,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-//? if >=26.1 {
 import net.minecraft.client.renderer.block.BlockQuadOutput;
-//?}
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -375,11 +373,7 @@ public final class BlockSpawnAnimEffect
          * Wuerfel, Toenungs-Zwischenspeicher), also einer je Aufruf und nicht geteilt.
          * Den Wuerfel bringt er selbst mit; der frueher hier gehaltene RandomSource ist
          * ersatzlos entfallen, es zaehlt nur noch der Positions-Seed unten. */
-        //? if >=26.1 {
         ModelBlockRenderer modelRenderer = new ModelBlockRenderer(true, true, mc.getBlockColors());
-        //?} else {
-        /*ModelBlockRenderer modelRenderer = mc.getBlockRenderer().getModelRenderer();
-        *///?}
         BlockStateModelSet modelle = mc.getModelManager().getBlockStateModelSet();
 
         /* 26.2: renderBuffers().bufferSource() gibt es nicht mehr, und es gibt keinen Puffer
@@ -403,13 +397,7 @@ public final class BlockSpawnAnimEffect
 
         sammler.submitCustomGeometry(matrices, RenderTypes.translucentMovingBlock(), (entry, consumer) ->
         {
-        //? if >=26.1 {
         BlockQuadOutput ausgabe = consumer::putBlockBakedQuad;
-        //?} else {
-        /*/^* Vor 26.1 schreibt tesselateBlock in den Verbraucher, unter einem Stapel aus der Pose. *^/
-        com.mojang.blaze3d.vertex.PoseStack stapel = new com.mojang.blaze3d.vertex.PoseStack();
-        stapel.last().set(entry);
-        *///?}
 
         int rendered = 0;
 
@@ -467,7 +455,6 @@ public final class BlockSpawnAnimEffect
 
             try
             {
-                //? if >=26.1 {
                 modelRenderer.tesselateBlock(
                     ausgabe,
                     (float) (wx - camX), (float) (wy - camY), (float) (wz - camZ),
@@ -475,14 +462,6 @@ public final class BlockSpawnAnimEffect
                     modelle.get(e.state),
                     e.state.getSeed(e.pos)
                 );
-                //?} else {
-                /*stapel.pushPose();
-                stapel.translate(wx - camX, wy - camY, wz - camZ);
-                modelRenderer.tesselateBlock(world,
-                    modelle.get(e.state).collectParts(net.minecraft.util.RandomSource.create(e.state.getSeed(e.pos))),
-                    e.state, e.pos, stapel, consumer, false, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-                stapel.popPose();
-                *///?}
             }
             catch (Throwable ignore)
             {

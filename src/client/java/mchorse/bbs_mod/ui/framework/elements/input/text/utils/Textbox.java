@@ -456,7 +456,6 @@ public class Textbox
 
     public void setFocused(boolean focused)
     {
-        //? if >=26.3 {
         /* Fokus immer neu anmelden: Gui.setScreen schaltet die Texteingabe bei jedem
          * Bildschirmwechsel bedingungslos ab, das Feld bliebe sonst fokussiert und stumm. */
         if (this.focused != focused || focused)
@@ -464,7 +463,6 @@ public class Textbox
             net.minecraft.client.Minecraft.getInstance().textInputManager().onTextInputFocusChange(this, focused);
         }
 
-        //?}
         this.focused = focused;
     }
 

@@ -1,98 +1,41 @@
 package mchorse.bbs_mod.ui.film;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.Subtitle;
-import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
-import net.minecraft.client.Minecraft;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
+import org.joml.Matrix3x2fStack;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Supplier;
 
+/**
+ * Subtitles over the frame. Until 1.21 they were drawn into a framebuffer of their own and that
+ * texture was put on the frame, through a shader that blurred its shadow. In 26.3 the GUI draws
+ * are deferred, so the text never reached that framebuffer: it landed on the screen at the
+ * framebuffer's local coordinates, and the composite's PoseStack translation was dropped as
+ * well, so every subtitle sat at the window's top-left. They are drawn into the GUI directly
+ * now, through its 2D pose, mapped onto the frame; the blurred shadow is gone, the text shadow
+ * stays. Positions keep their old space: half the main render target.
+ */
 public class UISubtitleRenderer
 {
-    private static Framebuffer getTextFramebuffer()
+    public static void renderSubtitles(Batcher2D batcher, List<Subtitle> subtitles, Area frame)
     {
-        return BBSModClient.getFramebuffers().getFramebuffer(Link.bbs("camera_subtitles"), (f) ->
-        {
-            Texture texture = BBSModClient.getTextures().createTexture(Link.bbs("test"));
-
-            texture.setFilter(GL11.GL_NEAREST);
-            texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-
-            f.deleteTextures();
-            f.attach(texture, GL30.GL_COLOR_ATTACHMENT0);
-
-            f.unbind();
-        });
-    }
-
-    public static void renderSubtitles(PoseStack stack, Batcher2D batcher, List<Subtitle> subtitles)
-    {
-        if (subtitles.isEmpty())
+        if (subtitles.isEmpty() || frame.w <= 0 || frame.h <= 0)
         {
             return;
         }
 
-        /* 26.2: Einzel-Uniforms gibt es nicht mehr, und ein GUI-Element kann keinen eigenen
-         * Uniform-Block binden (GuiElementRenderState hat dafuer keinen Haken -- siehe
-         * BBSPipelines). Beide frueheren Uniforms sind darum ersetzt, nicht portiert:
-         *
-         *   TextureSize -> der Shader erfragt sie selbst per textureSize(Sampler0, 0). Das
-         *                  ist derselbe Wert, den diese Stelle vorher hineinreichte: die
-         *                  Zieltextur wird je Untertitel auf fw x fh gebracht.
-         *   Blur        -> reist in der VERTEXFARBE mit (siehe untertitelFarbe unten),
-         *                  dieselbe Loesung wie beim Auswahlrahmen des Textur-Editors.
-         *
-         * ⚠️ Dazu MUSSTE die letzte Zeile von subtitles.fsh mitgezogen werden. Sie lautete
-         * fragColor = color * vertexColor -- die Vertexfarbe modulierte also weiterhin RGB.
-         * Mit der Weichzeichnung in R/G waeren das im Normalfall NULLEN gewesen, und die
-         * Untertitel waeren schwarz geworden: es uebersetzt, es zeichnet, und es ist falsch.
-         * Jetzt zielt sie auf die Deckkraft allein (color * vec4(1.0, 1.0, 1.0,
-         * vertexColor.a)). Kodierung hier und Auswertung dort haengen aneinander, ohne dass
-         * ein Compiler es sieht. */
-        RenderPipeline program = BBSShaders.getSubtitlesProgram();
-        Supplier<RenderPipeline> supplier = () -> program;
-
-        com.mojang.blaze3d.pipeline.RenderTarget fb = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-        int width = fb.width;
-        int height = fb.height;
-
-        /* 26.2: die Projektion liegt auf der Grafikkarte und kommt nicht als Zahlen zurueck.
-         * Gesichert wird darum der Puffer selbst. */
-        mchorse.bbs_mod.graphics.Projektion.sichern();
-
-        width /= 2;
-        height /= 2;
-
-        Framebuffer framebuffer = getTextFramebuffer();
-        Texture texture = framebuffer.getMainTexture();
-        Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -100, 100);
-        FontRenderer font = Batcher2D.getDefaultTextRenderer();
-
-        /* 26.2: depthFunc(GL_ALWAYS) entfaellt ersatzlos — der GUI-Raum hat keine Tiefe mehr,
-         * die Ueberdeckung entscheidet GuiGraphicsExtractor.nextStratum() (siehe Batcher2D),
-         * und den Tiefenzustand bringt jeder Draw aus seiner Pipeline mit. */
-        /* 26.2: disableCull ist entfallen -- der Zustand steckt in der Pipeline
-         * des Zuges. Absicht war: beidseitig zeichnen. */
+        /* Placement units: a frame 1080 high, as wide as the aspect makes it (BBS FS 7f19dfbd5) */
+        float width = UIImageRenderer.getUnitWidth();
+        float height = mchorse.bbs_mod.camera.data.Placement.HEIGHT;
+        Matrix3x2fStack pose = batcher.getContext().pose();
 
         for (Subtitle subtitle : subtitles)
         {
@@ -104,157 +47,101 @@ public class UISubtitleRenderer
             }
 
             String label = StringUtils.processColoredText(subtitle.label);
-            int w = 0;
-            int h = 0;
-            int x = (int) (width * subtitle.windowX + subtitle.x);
-            int y = (int) (height * subtitle.windowY + subtitle.y);
-            float scale = subtitle.size;
-            int subColor = subtitle.color;
-
+            /* Screen pixels per layout unit: the placement's scale over the frame's units, at the GUI scale */
+            float pixels = subtitle.placement.scaleX * frame.w / width * (float) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
+            FontRenderer custom = subtitle.font == null || subtitle.font.path.isEmpty() ? null : mchorse.bbs_mod.fonts.FontManager.get().get(subtitle.font, subtitle.fontSize, pixels);
+            FontRenderer font = custom == null ? Batcher2D.getDefaultTextRenderer() : custom;
+            /* 0 has always drawn every line on top of the last, so it is free to mean "ask the font" (BBS FS fd189d58f) */
+            int lineHeight = subtitle.lineHeight > 0 ? subtitle.lineHeight : font.getLineHeight();
             List<String> strings = subtitle.maxWidth <= 10 ? Arrays.asList(label) : font.wrap(label, subtitle.maxWidth);
+            int w = 0;
 
             for (String string : strings)
             {
                 w = Math.max(w, font.getWidth(string.trim()));
             }
 
-            h = (strings.size() - 1) * subtitle.lineHeight + font.getHeight();
-
-            Texture imgTex = null;
+            int h = (strings.size() - 1) * lineHeight + font.getHeight();
+            Texture image = null;
             float gap = 6F;
-            float imgW = 0F;
-            float imgH = 0F;
+            float imageW = 0F;
+            float imageH = 0F;
 
             if (subtitle.image != null && BBSModClient.getTextures().has(subtitle.image))
             {
-                imgTex = BBSModClient.getTextures().getTexture(subtitle.image);
+                image = BBSModClient.getTextures().getTexture(subtitle.image);
 
-                if (imgTex != BBSModClient.getTextures().getError())
+                if (image != BBSModClient.getTextures().getError())
                 {
-                    int base = subtitle.lineHeight > 0 ? subtitle.lineHeight : font.getHeight();
-                    imgH = base * subtitle.imageScale;
-                    if (imgH <= 0) imgH = 0;
-                    if (imgTex.height > 0)
-                    {
-                        imgW = imgTex.width * (imgH / imgTex.height);
-                    }
+                    imageH = Math.max(0, lineHeight * subtitle.imageScale);
+                    imageW = image.height > 0 ? image.width * (imageH / image.height) : 0F;
+                }
+                else
+                {
+                    image = null;
                 }
             }
 
-            float contentW = w + (imgTex != null && imgH > 0 ? (gap + imgW) : 0);
-            float contentH = Math.max(h, imgH);
-
-            int fw = (int) ((contentW + 10) * scale);
-            int fh = (int) ((contentH + 10) * scale);
-
-            /* Umkehren: BBS-eigene Matrix in 26.2s GREATER_EQUAL-Test, Beleg an Projektion#setzenUndUmkehren. In BILDPUNKTEN an dieser Stelle ungemessen. */
-            mchorse.bbs_mod.graphics.Projektion.setzenUndUmkehren(new Matrix4f().ortho(0, contentW + 10, 0, contentH + 10, -100, 100), com.mojang.blaze3d.ProjectionType.ORTHOGRAPHIC);
-
-            framebuffer.resize(fw, fh);
-            framebuffer.applyClear();
-
-            float baseX = 5F;
-            float baseY = 5F;
-            float textLeft = baseX + ((imgTex != null && imgH > 0 && !subtitle.imageRight) ? (imgW + gap) : 0F);
-            float textAreaW = w;
-            float yy = baseY + (contentH - h) / 2F;
-
-            if (Colors.getA(subtitle.backgroundColor) > 0)
-            {
-                float o = subtitle.backgroundOffset;
-                float bgX1 = baseX - o;
-                float bgY1 = yy - o;
-                float bgX2 = baseX + contentW + o - 1F;
-                float bgY2 = yy + h + o;
-
-                batcher.box(bgX1, bgY1, bgX2, bgY2, Colors.mulA(subtitle.backgroundColor, alpha));
-            }
-
-            if (imgTex != null && imgH > 0)
-            {
-                float imgX = subtitle.imageRight ? baseX + contentW - imgW : baseX;
-                float imgY = baseY + (contentH - imgH) / 2F;
-
-                batcher.texturedBox(imgTex, Colors.setA(Colors.WHITE, 1F), imgX, imgY, imgW, imgH, 0, 0, imgTex.width, imgTex.height, imgTex.width, imgTex.height);
-            }
-
-            for (String string : strings)
-            {
-                string = string.trim();
-
-                int xx = (int) (textLeft + (textAreaW - font.getWidth(string)) / 2F);
-                batcher.text(string, xx, (int) yy, Colors.setA(subColor, 1F), subtitle.textShadow);
-
-                yy += subtitle.lineHeight;
-            }
-
-            /* Render the texture */
-            /* 26.2: bindWrite/unbindWrite sind entfallen. Ein Renderziel wird nicht mehr global
-             * gebunden, sondern beim Anlegen eines RenderPass benannt -- wer woandershin
-             * zeichnen will, gibt das Ziel dort an. */
-
-            /* Umkehren: BBS-eigene Matrix in 26.2s GREATER_EQUAL-Test, Beleg an Projektion#setzenUndUmkehren. In BILDPUNKTEN an dieser Stelle ungemessen. */
-            mchorse.bbs_mod.graphics.Projektion.setzenUndUmkehren(ortho, com.mojang.blaze3d.ProjectionType.ORTHOGRAPHIC);
-
+            boolean withImage = image != null && imageH > 0;
+            float contentW = w + (withImage ? gap + imageW : 0);
+            float contentH = Math.max(h, imageH);
             Transform transform = new Transform();
 
             transform.lerp(subtitle.transform, 1F - subtitle.factor);
 
-            stack.pushPose();
-            stack.translate(x, y, 0);
-            MatrixStackUtils.applyTransform(stack, transform);
+            pose.pushMatrix();
+            pose.translate(frame.x, frame.y);
+            pose.scale(frame.w / width, frame.h / height);
+            mchorse.bbs_mod.camera.data.Placement placement = subtitle.placement;
+            float x = width * placement.windowX + placement.offsetX;
+            float y = height * placement.windowY + placement.offsetY;
+            float fw = (contentW + 10) * placement.scaleX;
+            float fh = (contentH + 10) * placement.scaleY;
 
-            /* 26.2: enableBlend UND blendFuncSeparate sind entfallen -- beides ist kein
-             * globaler Zustand mehr. Die Mischung steht im ColorTargetState der Pipeline, und
-             * die des Untertitel-Shaders bringt sie mit (subtitles.json: srcalpha /
-             * 1-srcalpha, genau die vier Faktoren, die hier standen). Ersatzlos entfallen. */
+            subtitle.box.set(x - fw * placement.anchorX, y - fh * placement.anchorY, fw, fh, width);
 
-            /* 26.2: texturedBox nimmt kein rohes GL-Handle mehr. Ein Zeichendurchgang bindet
-             * eine GpuTextureView plus Sampler, keine Nummer -- darum geht das Texturobjekt
-             * selbst hinein, und der Batcher holt sich view() und sampler() daraus. */
-            batcher.texturedBox(supplier, texture, untertitelFarbe(subtitle.shadow, subtitle.shadowOpaque, alpha), -fw * subtitle.anchorX, -fh * subtitle.anchorY, texture.width, texture.height, 0, 0, texture.width, texture.height, texture.width, texture.height);
+            pose.translate(x + transform.translate.x, y + transform.translate.y);
+            pose.rotate(transform.rotate.z);
+            pose.scale(transform.scale.x * placement.scaleX, transform.scale.y * placement.scaleY);
+            pose.translate(-(contentW + 10) * placement.anchorX, -(contentH + 10) * placement.anchorY);
 
-            stack.popPose();
+            float baseX = 5F;
+            float textLeft = baseX + (withImage && !subtitle.imageRight ? imageW + gap : 0F);
+            float yy = 5F + (contentH - h) / 2F;
+
+            if (Colors.getA(subtitle.backgroundColor) > 0)
+            {
+                float o = subtitle.backgroundOffset;
+
+                batcher.box(baseX - o, yy - o, baseX + contentW + o - 1F, yy + h + o, Colors.mulA(subtitle.backgroundColor, alpha));
+            }
+
+            if (withImage)
+            {
+                float imageX = subtitle.imageRight ? baseX + contentW - imageW : baseX;
+
+                batcher.texturedBox(image, Colors.setA(Colors.WHITE, alpha), imageX, 5F + (contentH - imageH) / 2F, imageW, imageH, 0, 0, image.width, image.height, image.width, image.height);
+            }
+
+            FontRenderer previous = batcher.font;
+
+            batcher.font = font;
+
+            try
+            {
+                for (String string : strings)
+                {
+                    string = string.trim();
+                    batcher.text(string, (int) (textLeft + (w - font.getWidth(string)) / 2F), (int) yy, Colors.setA(subtitle.color, alpha), subtitle.textShadow);
+                    yy += lineHeight;
+                }
+            }
+            finally
+            {
+                batcher.font = previous;
+            }
+
+            pose.popMatrix();
         }
-
-        mchorse.bbs_mod.graphics.Projektion.zurueck();
-
-        /* Das enableCull() entfaellt ersatzlos: einen globalen Cull-Schalter, den man
-         * zuruecksetzen koennte, gibt es nicht mehr — jede Pipeline bringt ihren eigenen mit.
-         * Das disableCull() oben bleibt dagegen offen: dort steht die Absicht (beidseitig
-         * zeichnen, weil die Untertitel-Transform spiegeln darf). */
-    }
-
-    /**
-     * Packt Weichzeichnung und Deckkraft in die Vertexfarbe, weil 26.2 einem GUI-Element
-     * keine eigenen Uniforms erlaubt.
-     *
-     * <p>Bis 1.21.1 war die Weichzeichnung ein {@code Uniform} mit zwei Fliesskommazahlen am
-     * Shader-Objekt. {@code GuiElementRenderState} hat dafuer keinen Haken mehr; die Werte
-     * reisen dort mit, wo je Element noch Platz ist — dieselbe Loesung wie beim Auswahlrahmen
-     * des Textur-Editors ({@code UIPixelsEditor.auswahlFarbe}) und bei Vanillas
-     * Uebelkeits-Ueberlagerung.
-     *
-     * <p>⚠️ DIESE KODIERUNG HAT EIN GEGENSTUECK in {@code subtitles.fsh}
-     * ({@code #define Blur (vertexColor.rg * 25.5)}). Der Compiler sieht den Zusammenhang
-     * nicht: wer hier einen Kanal verschiebt und den Shader nicht mitzieht, bekommt keinen
-     * Fehler, sondern falsche Untertitel.
-     *
-     * <p>R traegt die Staerke in Zehntelpixeln (Byte-Wert / 10 = Pixel, also bis 25,5), G den
-     * Schalter "deckender Schatten" (Byte 10 ergibt im Shader 1.0, alles ueber 0 zaehlt), B
-     * bleibt frei, A ist die Deckkraft des Untertitels.
-     *
-     * <p>⚠️ Die RGB-Kanaele duerfen den Untertitel NICHT mehr einfaerben — genau dafuer wurde
-     * die letzte Zeile des Shaders auf {@code vertexColor.a} allein gezogen. Vorher stand hier
-     * Weiss mit Deckkraft; die Farbe des Textes selbst kommt aus der Zieltextur, nicht von
-     * hier.
-     */
-    private static int untertitelFarbe(float weichzeichnung, boolean deckend, float alpha)
-    {
-        int r = Math.round(Math.min(Math.max(weichzeichnung, 0F), 25.5F) * 10F);
-        int g = deckend ? 10 : 0;
-        int a = Math.round(Math.min(Math.max(alpha, 0F), 1F) * 255F);
-
-        return (a << 24) | (r << 16) | (g << 8);
     }
 }

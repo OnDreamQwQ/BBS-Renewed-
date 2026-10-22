@@ -224,6 +224,8 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         this.startTrackWidth = Math.max(1, this.getTrackWidth());
         this.startValue = this.value;
 
+        SliderNachfuehrung.griff(this, context, this.handleArea.isInside(context));
+
         /* Grabbing the handle takes the value as it stands, pressing anywhere
          * else on the track puts it under the cursor first */
         if (this.hasSliderRange() && !this.handleArea.isInside(context))
@@ -238,6 +240,7 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
 
     protected void stopDragging()
     {
+        SliderNachfuehrung.loslassen(this);
         this.dragging = false;
         this.wasInside = false;
     }
@@ -354,11 +357,11 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
         {
             if (context.mouseWheel > 0)
             {
-                this.setValueAndNotify(this.value + this.getValueModifier());
+                this.setValueFromGesture(this.value + this.getValueModifier());
             }
             else
             {
-                this.setValueAndNotify(this.value - this.getValueModifier());
+                this.setValueFromGesture(this.value - this.getValueModifier());
             }
 
             return true;
@@ -390,6 +393,7 @@ public class UISliderTrackpad extends UINumericInput<UISliderTrackpad>
                 context.unfocus();
             }
 
+            SliderNachfuehrung.folgen(this, context);
             this.updateDragging(context.mouseX);
         }
 

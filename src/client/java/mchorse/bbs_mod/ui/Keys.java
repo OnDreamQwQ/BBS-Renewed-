@@ -34,6 +34,7 @@ public class Keys
     public static final KeyCombo UI_SCALE_DEC = new KeyCombo("ui_scale_dec", UIKeys.KEYS_UI_SCALE_DEC, InputConstants.KEY_MINUS, InputConstants.KEY_LCONTROL).repeatable();
 
     /* Camera editor */
+    public static final KeyCombo WORLD_BLOCK_SELECTION = new KeyCombo("block_selection", mchorse.bbs_mod.l10n.keys.IKey.raw("World block selection"), InputConstants.KEY_B, InputConstants.KEY_LCONTROL, InputConstants.KEY_LSHIFT).categoryKey("film");
     public static final KeyCombo ADD_AT_CURSOR = new KeyCombo("add_at_cursor", UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_AT_CURSOR, InputConstants.KEY_A, InputConstants.KEY_LSHIFT).categoryKey("camera");
     public static final KeyCombo ADD_AT_TICK = new KeyCombo("add_at_tick", UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_AT_TICK, InputConstants.KEY_A, InputConstants.KEY_LALT).categoryKey("camera");
     public static final KeyCombo ADD_ON_TOP = new KeyCombo("add_on_top", UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_ON_TOP, InputConstants.KEY_A, InputConstants.KEY_LSHIFT, InputConstants.KEY_LALT).categoryKey("camera");
@@ -103,7 +104,9 @@ public class Keys
     public static final KeyCombo PIXEL_BRUSH_INC = new KeyCombo("brush_inc", UIKeys.TEXTURES_KEYS_BRUSH_INC, InputConstants.KEY_RBRACKET).repeatable().categoryKey("pixels");
 
     /* Keyframes */
+    public static final KeyCombo KEYFRAMES_ENABLE = new KeyCombo("keyframes_enable", L10n.lang("bbs.ui.keyframes.keys.enabled"), InputConstants.KEY_J).categoryKey("keyframes");
     public static final KeyCombo KEYFRAMES_MAXIMIZE = new KeyCombo("maximize", UIKeys.KEYFRAMES_CONTEXT_MAXIMIZE, InputConstants.KEY_HOME).categoryKey("keyframes");
+    public static final KeyCombo KEYFRAMES_FIT_SELECTED = new KeyCombo("fit_selected", L10n.lang("bbs.ui.keyframes.graph.fit_selected"), InputConstants.KEY_HOME, InputConstants.KEY_LSHIFT).categoryKey("keyframes");
     public static final KeyCombo KEYFRAMES_SELECT_ALL = new KeyCombo("select_all", UIKeys.KEYFRAMES_CONTEXT_SELECT_ALL, InputConstants.KEY_A, InputConstants.KEY_LCONTROL).categoryKey("keyframes");
     public static final KeyCombo KEYFRAMES_SELECT_TRACK = new KeyCombo("select_track", UIKeys.KEYFRAMES_KEYS_SELECT_TRACK, InputConstants.KEY_A, InputConstants.KEY_LCONTROL, InputConstants.KEY_LSHIFT).categoryKey("keyframes");
     public static final KeyCombo KEYFRAMES_SELECT_TRACK_LEFT = new KeyCombo("select_track_left", UIKeys.KEYFRAMES_KEYS_SELECT_TRACK_LEFT, InputConstants.KEY_COMMA, InputConstants.KEY_LCONTROL, InputConstants.KEY_LSHIFT).categoryKey("keyframes");
@@ -147,8 +150,11 @@ public class Keys
      * rebound key to the default. */
     public static final KeyCombo TRANSFORMATIONS_SPACE_MENU = new KeyCombo("toggle_local", UIKeys.TRANSFORMS_SPACE_OPEN, InputConstants.KEY_Q).categoryKey("transformations");
     public static final KeyCombo TRANSFORMATIONS_ROTATION_MODE = new KeyCombo("rotation_mode", UIKeys.TRANSFORMS_KEYS_ROTATION_MODE, InputConstants.KEY_Q, InputConstants.KEY_LSHIFT).categoryKey("transformations");
+    /** Shift+R as in BBS FS (Blender: Alt+G/R/S): the bone back to rest without the context menu */
+    public static final KeyCombo TRANSFORMATIONS_RESET = new KeyCombo("reset", UIKeys.TRANSFORMS_CONTEXT_RESET, InputConstants.KEY_R, InputConstants.KEY_LSHIFT).categoryKey("transformations");
     public static final KeyCombo TRANSFORMATIONS_TOGGLE_FIX = new KeyCombo("toggle_fix", UIKeys.TRANSFORMS_KEYS_TOGGLE_FIX, InputConstants.KEY_Y).categoryKey("transformations");
     public static final KeyCombo TRANSFORMATIONS_MIRROR_EDIT = new KeyCombo("mirror_edit", UIKeys.TRANSFORMS_KEYS_MIRROR_EDIT, InputConstants.KEY_F, InputConstants.KEY_LSHIFT).categoryKey("transformations");
+    public static final KeyCombo TRANSFORMATIONS_FLIP_POSE = new KeyCombo("flip_pose", UIKeys.POSE_CONTEXT_FLIP_POSE, InputConstants.KEY_F, InputConstants.KEY_LCONTROL, InputConstants.KEY_LSHIFT).categoryKey("transformations");
     public static final KeyCombo TRANSFORMATIONS_SEARCH_BONE = new KeyCombo("search_bone", UIKeys.TRANSFORMS_KEYS_SEARCH_BONE, InputConstants.KEY_F, InputConstants.KEY_LCONTROL).categoryKey("transformations");
     public static final KeyCombo TRANSFORMATIONS_COPY_WORLD = new KeyCombo("copy_world", UIKeys.TRANSFORMS_CONTEXT_COPY_WORLD, InputConstants.KEY_C, InputConstants.KEY_LCONTROL, InputConstants.KEY_LSHIFT, InputConstants.KEY_LALT).categoryKey("transformations");
     public static final KeyCombo TRANSFORMATIONS_PASTE_WORLD = new KeyCombo("paste_world", UIKeys.TRANSFORMS_CONTEXT_PASTE_WORLD, InputConstants.KEY_V, InputConstants.KEY_LCONTROL, InputConstants.KEY_LSHIFT, InputConstants.KEY_LALT).categoryKey("transformations");
@@ -196,6 +202,9 @@ public class Keys
     public static final KeyCombo FILM_CONTROLLER_NEXT_REPLAY = new KeyCombo("next_replay", UIKeys.FILM_CONTROLLER_KEYS_NEXT_REPLAY, InputConstants.KEY_PAGEDOWN).categoryKey("film_controller");
 
     /* Replays editor */
+    /** Find a track of the open replay (BBS FS 0c1708ac7 uses Ctrl+F, which flips keys here). */
+    public static final KeyCombo FILM_TRACK_SEARCH = new KeyCombo("track_search", L10n.lang("bbs.ui.film.track_search.title"), InputConstants.KEY_F, InputConstants.KEY_LCONTROL, InputConstants.KEY_LSHIFT).categoryKey("replays_editor");
+    public static final KeyCombo REPLAYS_ENABLE = new KeyCombo("replays_enable", UIKeys.CAMERA_TIMELINE_KEYS_ENABLED, InputConstants.KEY_J).categoryKey("replays_editor");
     public static final KeyCombo REPLAYS_TAB_1 = new KeyCombo("tab_1", UIKeys.FILM_REPLAY_TAB_1, InputConstants.KEY_1).categoryKey("replays_editor");
     public static final KeyCombo REPLAYS_TAB_2 = new KeyCombo("tab_2", UIKeys.FILM_REPLAY_TAB_2, InputConstants.KEY_2).categoryKey("replays_editor");
     public static final KeyCombo REPLAYS_TAB_3 = new KeyCombo("tab_3", UIKeys.FILM_REPLAY_TAB_3, InputConstants.KEY_3).categoryKey("replays_editor");

@@ -3,9 +3,7 @@ package com.afrobama.bbstools.client.mixin;
 
 import com.afrobama.bbstools.client.blender.MixinBruecke;
 import net.minecraft.client.DeltaTracker;
-//? if >=26.3 {
 import net.minecraft.client.Minecraft;
-//?}
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,28 +37,16 @@ public abstract class GameRendererPreviewPrePassMixin
     /* After the main level, before the screenshot hook -- SecurityCraft's point for frame feeds.
      * Before the main level (the old HEAD of renderLevel) a second extract overwrote the main
      * frame's state. require = 1: losing this hook would bring back the black window silently. */
-    //? if >=26.3 {
     @Inject(method = "render", require = 1, at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/renderer/GameRenderer;tryTakeScreenshotIfNeeded()V"))
-    //?} else {
-    /*@Inject(method = "renderLevel", at = @At("HEAD"), require = 0)
-    *///?}
-    //? if >=26.3 {
     private void bbstools$renderClipViewportsBeforeMain(CallbackInfo ci)
-    //?} else {
-    /*private void bbstools$renderClipViewportsBeforeMain(DeltaTracker tickCounter, CallbackInfo ci)
-    *///?}
     {
         /* BRÜCKEN-MUSTER (2026-07-26): dieser handler wird beim klassenladen in GameRenderer
          * gewoben und liegt damit im KnotClassLoader — vom kernel-swap unerreichbar. Die
          * gesamte Phase-15-v3-logik (world-skip alt-camera preview) liegt jetzt in
          * `com.afrobama.blendertransform.GameRendererPreviewPrePassLogik` und wird bei jedem
          * swap mitgetauscht. */
-        //? if >=26.3 {
         MixinBruecke.rufe("GameRendererPreviewPrePassLogik", "render", Minecraft.getInstance().getDeltaTracker());
-        //?} else {
-        /*MixinBruecke.rufe("GameRendererPreviewPrePassLogik", "render", tickCounter);
-        *///?}
     }
 
 }

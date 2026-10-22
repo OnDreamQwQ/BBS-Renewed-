@@ -153,7 +153,6 @@ public final class VillagerTextureLayers
          * ⚠️ VillagerProfession.NONE/NITWIT sind jetzt ResourceKey, nicht mehr die Werte --
          * "profession != NONE" wuerde einen Holder mit einem Schluessel vergleichen und ist
          * deshalb gar nicht mehr uebersetzbar. holder.is(schluessel) ist der Vergleich. */
-        //? if >=1.21.5 {
         VillagerData data = container.getVillagerData();
         Holder<VillagerProfession> beruf = data.profession();
 
@@ -168,22 +167,6 @@ public final class VillagerTextureLayers
                 layers.add(overlayTexture("profession_level", Identifier.withDefaultNamespace(levelBadgeId(data.level()))));
             }
         }
-        //?} else {
-        /*VillagerData data = container.getVillagerData();
-        VillagerProfession beruf = data.getProfession();
-
-        layers.add(overlayTexture("type", net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.getKey(data.getType())));
-
-        if (beruf != VillagerProfession.NONE && !entity.isBaby())
-        {
-            layers.add(overlayTexture("profession", net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getKey(beruf)));
-
-            if (beruf != VillagerProfession.NITWIT)
-            {
-                layers.add(overlayTexture("profession_level", Identifier.withDefaultNamespace(levelBadgeId(data.getLevel()))));
-            }
-        }
-        *///?}
 
         return layers;
     }

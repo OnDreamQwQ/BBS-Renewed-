@@ -34,6 +34,8 @@ public final class EditorZustaende
     public static ValueBoolean hilfeVorspannGesehen;
     public static ValueString hilfeNeuGesehen;
     public static ValueString hilfeMiniPos;
+    /* Blender's Animation workspace: the film camera's view docked beside the free viewport */
+    public static ValueBoolean kameraAnsicht;
 
     private EditorZustaende()
     {}
@@ -54,6 +56,7 @@ public final class EditorZustaende
         hilfeVorspannGesehen = unsichtbar(builder.getBoolean("state_help_preroll_seen", false));
         hilfeNeuGesehen = unsichtbar(builder.getString("state_help_news_seen", ""));
         hilfeMiniPos = unsichtbar(builder.getString("state_help_mini_pos", ""));
+        kameraAnsicht = unsichtbar(builder.getBoolean("state_camera_view_docked", false));
     }
 
     private static <T extends BaseValue> T unsichtbar(T value)

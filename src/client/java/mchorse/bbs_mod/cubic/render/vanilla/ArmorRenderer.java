@@ -8,23 +8,12 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-//? if >=26.3 {
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.palette.PalettedTextureManager;
-//?}
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-//? if >=26.3 {
-//?} else {
-/*import net.minecraft.client.renderer.Sheets;
-*///?}
 import net.minecraft.client.renderer.texture.OverlayTexture;
-//? if >=26.3 {
-//?} else {
-/*import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-*///?}
 import net.minecraft.client.resources.model.EquipmentAssetManager;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.component.DataComponents;
@@ -55,10 +44,6 @@ public class ArmorRenderer
     private static final Map<String, Identifier> ARMOR_TEXTURE_CACHE = Maps.newHashMap();
     private final HumanoidModel innerModel;
     private final HumanoidModel outerModel;
-    //? if >=26.3 {
-    //?} else {
-    /*private final TextureAtlas armorTrimsAtlas;
-    *///?}
     private final EquipmentAssetManager equipmentAssets;
 
     /**
@@ -72,23 +57,6 @@ public class ArmorRenderer
     {
         this.innerModel = innerModel;
         this.outerModel = outerModel;
-        //? if >=26.3 {
-        //?} else {
-        /*/^* ⛔ DAS WAR DER SCHWARZE BILDSCHIRM. Sheets.ARMOR_TRIMS_SHEET ist der TEXTURPFAD
-         * (minecraft:textures/atlas/armor_trims.png); getAtlas will in 26.2 eine ATLAS-KENNUNG
-         * (net.minecraft.data.AtlasIds.ARMOR_TRIMS). Der falsche Wert wirft
-         *     IllegalArgumentException: Invalid atlas id: minecraft:textures/atlas/armor_trims.png
-         * und zwar in EntityRenderDispatcher.onResourceManagerReload -- also MITTEN IM
-         * RESSOURCEN-RELOAD. Der bricht dadurch ab, kein Modell wird fertig gebacken, und das
-         * Spiel zeichnet ab da NICHTS mehr.
-         *
-         * ⚠️ WARUM DAS SO LANGE GEDAUERT HAT: es sieht nicht wie ein Renderfehler aus. Der
-         * Renderthread laeuft weiter, es kommt KEINE Ausnahme pro Bild, der Titelbildschirm
-         * meldet sich normal -- nur das Bild bleibt schwarz. Die Ausnahme faellt EINMAL, waehrend
-         * des Ladens, und steht danach still im Log. Der Hinweis, der es aufloeste, kam vom
-         * Nutzer: "Ladebildschirm war kurz da, DANN schwarz" -- also kippt es beim Reload-Ende. *^/
-        this.armorTrimsAtlas = ctx.getAtlas(net.minecraft.data.AtlasIds.ARMOR_TRIMS);
-        *///?}
         this.equipmentAssets = ctx.getEquipmentAssets();
     }
 
@@ -141,14 +109,9 @@ public class ArmorRenderer
             ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS
             : EquipmentClientInfo.LayerType.HUMANOID;
         int dyeColor = DyedItemColor.getOrDefault(itemStack, 0);
-        //? if >=26.3 {
         EquipmentClientInfo equipmentInfo = this.equipmentAssets.get(asset);
         List<EquipmentClientInfo.Layer> layers = equipmentInfo.getLayers(layerType);
-        //?} else {
-        /*List<EquipmentClientInfo.Layer> layers = this.equipmentAssets.get(asset).getLayers(layerType);
-        *///?}
 
-        //? if >=26.3 {
         if (layers.isEmpty())
         {
             return;
@@ -159,58 +122,29 @@ public class ArmorRenderer
         boolean drawLayerGlint = itemStack.hasFoil() && !drawTrim;
         int order = 1;
 
-        //?} else {
-        /*/^* ⚠️ Verhaltensaenderung: frueher waren es fest ein bzw. zwei Ebenen (Grundtextur +
-         * "_overlay" bei gefaerbtem Leder). Jetzt bestimmt die Beschreibung, WIE VIELE Ebenen
-         * es gibt und welche davon faerbbar ist. Fuer Vanilla-Ruestung ist das Ergebnis
-         * dasselbe; Datenpakete/Mods mit mehr Ebenen werden jetzt richtig gezeichnet. *^/
-        *///?}
         for (EquipmentClientInfo.Layer layer : layers)
         {
             int color = getColorForLayer(layer, dyeColor);
 
-            //? if >=26.3 {
-            //?} else {
-            /*/^* 0 heisst: faerbbare Ebene ohne Farbe — die wird gar nicht gezeichnet. *^/
-            *///?}
             if (color == 0)
             {
                 continue;
             }
 
-            //? if >=26.3 {
             this.renderArmorParts(part, matrices, vertexConsumers.order(order++), light,
                 this.getArmorTexture(layer, layerType), color, drawLayerGlint);
             drawLayerGlint = false;
-            //?} else {
-            /*this.renderArmorParts(part, matrices, vertexConsumers, light, this.getArmorTexture(layer, layerType), color);
-            *///?}
         }
 
-        //? if >=26.3 {
         if (drawTrim)
         {
             PalettedTextureManager.Handle handle = resolveTrim(trim, layerType, equipmentInfo);
             this.renderTrim(part, matrices, vertexConsumers.order(order++), light, trim, handle);
-        //?} else {
-        /*ArmorTrim trim = itemStack.get(DataComponents.TRIM);
-        *///?}
 
-            //? if >=26.3 {
             if (itemStack.hasFoil())
             {
                 this.renderGlint(part, matrices, vertexConsumers.order(order), light);
             }
-            //?} else {
-        /*if (trim != null)
-        {
-            this.renderTrim(part, asset, layerType, matrices, vertexConsumers, light, trim);
-        }
-
-        if (itemStack.hasFoil())
-        {
-            this.renderGlint(part, matrices, vertexConsumers, light);
-            *///?}
         }
     }
 
@@ -278,87 +212,40 @@ public class ArmorRenderer
         return stack;
     }
 
-    //? if >=26.3 {
     private void renderArmorParts(ModelPart part, PoseStack matrices,
         OrderedSubmitNodeCollector vertexConsumers, int light, Identifier texture, int color, boolean glint)
-    //?} else {
-    /*private void renderArmorParts(ModelPart part, PoseStack matrices, SubmitNodeCollector vertexConsumers, int light, Identifier texture, int color)
-    *///?}
     {
-        //? if >=26.3 {
-        //?} else {
-        /*/^* Farbe kommt jetzt als ARGB-Zahl statt als drei floats; zerlegt wird sie wie vorher,
-         * die Deckkraft bleibt fest 1 (alle Wege oben liefern deckende Farben). *^/
-        *///?}
         float red = (float) (color >> 16 & 255) / 255F;
         float green = (float) (color >> 8 & 255) / 255F;
         float blue = (float) (color & 255) / 255F;
 
-        //? if >=26.3 {
         vertexConsumers.submitCustomGeometry(matrices,
             glint ? RenderTypes.armorCutoutNoCullGlint(texture) : RenderTypes.armorCutoutNoCull(texture),
             (entry, base) ->
-        //?} else {
-        /*vertexConsumers.submitCustomGeometry(matrices, RenderTypes.armorCutoutNoCull(texture), (entry, base) ->
-        *///?}
         {
-            //? if >=26.3 {
             VertexConsumer consumer = new RecolorVertexConsumer(base, new Color(red, green, blue, 1F));
             part.render(poseStack(entry), consumer, light, OverlayTexture.NO_OVERLAY);
-            //?} else {
-            /*VertexConsumer vertexConsumer = new RecolorVertexConsumer(base, new Color(red, green, blue, 1F));
-
-            part.render(poseStack(entry), vertexConsumer, light, OverlayTexture.NO_OVERLAY);
-            *///?}
         });
     }
 
-    //? if >=26.3 {
     private void renderTrim(ModelPart part, PoseStack matrices,
         OrderedSubmitNodeCollector vertexConsumers, int light, ArmorTrim trim,
         PalettedTextureManager.Handle handle)
-    //?} else {
-    /*private void renderTrim(ModelPart part, ResourceKey<EquipmentAsset> asset, EquipmentClientInfo.LayerType layerType, PoseStack matrices, SubmitNodeCollector vertexConsumers, int light, ArmorTrim trim)
-    *///?}
     {
-        //? if >=26.3 {
         vertexConsumers.submitCustomGeometry(matrices,
             RenderTypes.armorTrim(handle.textureLocation(), trim.pattern().value().decal()), (entry, base) ->
-        //?} else {
-        /*/^* ⚠️ trim.innerTexture/outerTexture(material) gibt es nicht mehr. Die Zier-Textur
-         * haengt jetzt an der Ausruestungs-assetId, nicht am Ruestungsmaterial: der Praefix
-         * kommt vom Ebenentyp ("", "leggings"), der Rest aus Muster + Zier-Material. *^/
-        TextureAtlasSprite sprite = this.armorTrimsAtlas.getSprite(trim.layerAssetId(layerType.trimAssetPrefix(), asset));
-
-        vertexConsumers.submitCustomGeometry(matrices, Sheets.armorTrimsSheet(trim.pattern().value().decal()), (entry, base) ->
-        *///?}
         {
-            //? if >=26.3 {
             part.render(poseStack(entry), handle.wrap(base), light, OverlayTexture.NO_OVERLAY);
-            //?} else {
-            /*VertexConsumer vertexConsumer = sprite.wrap(base);
-
-            part.render(poseStack(entry), vertexConsumer, light, OverlayTexture.NO_OVERLAY);
-            *///?}
         });
     }
 
-    //? if >=26.3 {
     private void renderGlint(ModelPart part, PoseStack matrices,
         OrderedSubmitNodeCollector vertexConsumers, int light)
-    //?} else {
-    /*private void renderGlint(ModelPart part, PoseStack matrices, SubmitNodeCollector vertexConsumers, int light)
-    *///?}
     {
-        //? if >=26.3 {
         vertexConsumers.submitCustomGeometry(matrices, RenderTypes.trimmedArmorGlint(), (entry, base) ->
-        //?} else {
-        /*vertexConsumers.submitCustomGeometry(matrices, RenderTypes.armorEntityGlint(), (entry, base) ->
-        *///?}
         {
             part.render(poseStack(entry), base, light, OverlayTexture.NO_OVERLAY);
         });
-    //? if >=26.3 {
     }
 
     private static PalettedTextureManager.Handle resolveTrim(ArmorTrim trim,
@@ -406,7 +293,6 @@ public class ArmorRenderer
                 return v;
             }
         };
-    //?}
     }
 
     private HumanoidModel getModel(EquipmentSlot slot)
