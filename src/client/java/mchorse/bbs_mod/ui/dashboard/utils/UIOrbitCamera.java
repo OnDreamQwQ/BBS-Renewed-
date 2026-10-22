@@ -26,6 +26,9 @@ public class UIOrbitCamera implements IUIElement
     public void setControl(boolean control)
     {
         this.control = control;
+
+        /* Key releases are no longer routed to the camera while control is off (BBS FS 3183ebb5a) */
+        if (!control) this.orbit.reset();
     }
 
     public void setEnabled(boolean enabled)

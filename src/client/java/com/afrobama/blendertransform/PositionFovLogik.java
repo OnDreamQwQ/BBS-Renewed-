@@ -41,6 +41,7 @@ public final class PositionFovLogik
      */
     public static float sprintFaktor()
     {
+        if (mchorse.bbs_mod.camera.clips.misc.RecordedViewCamera.active()) return 1F;
         if (com.afrobama.bbstools.client.tracker.SprintFovState.MANUAL_SPRINT)
         {
             /* Vanilla MC sprint FOV multiplier — matches the

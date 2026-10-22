@@ -271,6 +271,8 @@ public final class UIFilmControllerStencilThrottleLogik
     {
         if (!com.afrobama.bbstools.perf.BBSPerfConfig.ENABLE_STENCIL_PICK_THROTTLE) return false;
         if (context == null) return false;
+        if (zielObjekt instanceof mchorse.bbs_mod.ui.film.controller.UIFilmController controller
+            && mchorse.bbs_mod.client.AddonRegister.viewportNeedsFresh(controller.panel)) return false;
 
         int mx = context.mouseX;
         int my = context.mouseY;

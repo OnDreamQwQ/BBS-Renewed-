@@ -1,11 +1,15 @@
 package mchorse.bbs_mod.ui.framework.elements.input;
 
+import org.lwjgl.sdl.SDLMouse;
 import java.util.function.Consumer;
 
-import org.lwjgl.glfw.GLFW;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -38,6 +42,8 @@ public class UITrackpad extends UINumericInput<UITrackpad>
 
     private Area plusOne = new Area();
     private Area minusOne = new Area();
+    /** Name vor dem Wert ("Tick 20"), wie Blenders Zahlenfelder -- ohne ihn war "20 0 0" im Keyframe-Kopf raten */
+    private IKey beschriftung;
 
     public UITrackpad()
     {
@@ -47,6 +53,148 @@ public class UITrackpad extends UINumericInput<UITrackpad>
     public UITrackpad(Consumer<Double> callback)
     {
         super(callback);
+    }
+
+    /* Builders
+     *
+     * Every one of these already works through {@link UINumericInput}, and for
+     * source code the inherited version would do. They are restated here for
+     * the sake of the byte code: the self type {@code T} erases to
+     * {@code UINumericInput}, so the inherited methods carry that in their
+     * descriptor, while add-ons compiled against the older UITrackpad — where
+     * these lived directly — look up a descriptor ending in {@code UITrackpad}
+     * and die with a NoSuchMethodError. A covariant override makes javac emit
+     * exactly that old descriptor again (plus a bridge to the base one), so
+     * both the old and the new binaries resolve.
+     *
+     * Nothing may be dropped from this list without breaking somebody's jar.
+     */
+
+    @Override
+    public UITrackpad max(double max)
+    {
+        return super.max(max);
+    }
+
+    @Override
+    public UITrackpad limit(double min)
+    {
+        return super.limit(min);
+    }
+
+    @Override
+    public UITrackpad limit(double min, double max)
+    {
+        return super.limit(min, max);
+    }
+
+    @Override
+    public UITrackpad limit(ValueInt value)
+    {
+        return super.limit(value);
+    }
+
+    @Override
+    public UITrackpad limit(ValueFloat value)
+    {
+        return super.limit(value);
+    }
+
+    @Override
+    public UITrackpad limit(ValueDouble value)
+    {
+        return super.limit(value);
+    }
+
+    @Override
+    public UITrackpad limit(double min, double max, boolean integer)
+    {
+        return super.limit(min, max, integer);
+    }
+
+    @Override
+    public UITrackpad integer()
+    {
+        return super.integer();
+    }
+
+    @Override
+    public UITrackpad increment(double increment)
+    {
+        return super.increment(increment);
+    }
+
+    @Override
+    public UITrackpad values(double normal)
+    {
+        return super.values(normal);
+    }
+
+    @Override
+    public UITrackpad values(double normal, double weak, double strong)
+    {
+        return super.values(normal, weak, strong);
+    }
+
+    @Override
+    public UITrackpad delayedInput()
+    {
+        return super.delayedInput();
+    }
+
+    @Override
+    public UITrackpad onlyNumbers()
+    {
+        return super.onlyNumbers();
+    }
+
+    @Override
+    public UITrackpad relative(boolean relative)
+    {
+        return super.relative(relative);
+    }
+
+    public UITrackpad beschriftung(IKey text)
+    {
+        this.beschriftung = text;
+
+        return this;
+    }
+
+    @Override
+    public UITrackpad forcedLabel(IKey label)
+    {
+        return super.forcedLabel(label);
+    }
+
+    @Override
+    public UITrackpad disableCanceling()
+    {
+        return super.disableCanceling();
+    }
+
+    @Override
+    public UITrackpad degrees()
+    {
+        return super.degrees();
+    }
+
+    @Override
+    public UITrackpad block()
+    {
+        return super.block();
+    }
+
+    @Override
+    public UITrackpad factor()
+    {
+        return super.factor();
+    }
+
+    @Override
+    public UITrackpad metric()
+    {
+        return super.metric();
     }
 
     @Override
@@ -91,7 +239,7 @@ public class UITrackpad extends UINumericInput<UITrackpad>
 
         if (context.mouseButton == 2 && this.area.isInside(context))
         {
-            this.setValueAndNotify(-this.value);
+            this.setValueFromGesture(-this.value);
 
             return true;
         }
@@ -207,11 +355,11 @@ public class UITrackpad extends UINumericInput<UITrackpad>
         {
             if (context.mouseWheel > 0)
             {
-                this.setValueAndNotify(this.value + this.getValueModifier());
+                this.setValueFromGesture(this.value + this.getValueModifier());
             }
             else
             {
-                this.setValueAndNotify(this.value - this.getValueModifier());
+                this.setValueFromGesture(this.value - this.getValueModifier());
             }
 
             return true;
@@ -239,9 +387,9 @@ public class UITrackpad extends UINumericInput<UITrackpad>
         boolean plus = !dragging && this.plusOne.isInside(context);
         boolean minus = !dragging && this.minusOne.isInside(context);
 
-        if (this.isEnabled() && (this.textbox.isFocused() || (!dragging && this.area.isInside(context))))
+        if (this.isEnabled() && this.area.isInside(context) && (this.textbox.isFocused() || !dragging))
         {
-            context.requestCursor(GLFW.GLFW_IBEAM_CURSOR);
+            context.requestCursor(SDLMouse.SDL_SYSTEM_CURSOR_TEXT);
         }
 
         if (this.textbox.isFocused())
@@ -269,7 +417,8 @@ public class UITrackpad extends UINumericInput<UITrackpad>
             }
 
             FontRenderer font = context.batcher.getFont();
-            String label = this.forcedLabel == null ? format(this.value) : this.forcedLabel.get();
+            String label = this.forcedLabel != null ? this.forcedLabel.get()
+                : this.beschriftung == null ? format(this.value) : this.beschriftung.get() + " " + format(this.value);
             int lx = this.area.mx(font.getWidth(label));
             int ly = this.area.my() - font.getHeight() / 2;
 

@@ -33,6 +33,7 @@ public class TrackerClip extends EntityClip
         this.add(this.active);
         this.add(this.showHand);
         this.add(this.showHud);
+        this.add(new ValueBoolean("recorded_view", false));
     }
 
     @Override

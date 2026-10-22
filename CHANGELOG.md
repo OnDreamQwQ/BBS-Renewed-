@@ -11,30 +11,6 @@ laufenden Programm nichts tut, taucht hier gar nicht auf.
 
 ---
 
-## [2.4.3] — hotfix, 2026-10-12
-
-- **Model blocks and actors are visible again.** Models placed with a model block, and actors
-  spawned in the world, were drawn and then immediately painted over, so only their shadow was
-  left. They now render normally. Models with armour slots (e.g. the player models) also no
-  longer throw a render error in model blocks.
-
-## [2.4.2] — hotfix, 2026-10-12
-
-- **Creative tab icons fixed.** The eight chroma blocks showed the purple-black missing texture,
-  and the gun had no icon. All BBS items in the creative tab now show their icons.
-
-## [2.4.1] — hotfix, 2026-10-12
-
-- **Fixed a crash with "Pose stack not empty".** When a form failed to render, BBS reported
-  the error but left Minecraft's pose stack open, and the next check ended the game. A form
-  that fails now just doesn't draw that frame.
-- **Crash reports name BBS render errors.** Every crash report now lists, under
-  *System Details*, the last render errors BBS caught ("BBS Renewed": which form, how often,
-  the exception and where it happened). When you report a crash, the crash report alone is
-  enough — no need to dig out `latest.log`.
-
----
-
 ## [2.4] — unveröffentlicht, Ziel 2026-09-02
 
 Erster Stand des Forks auf **Minecraft 26.2** (Fabric). Basis sind `bbs-fs` (Wemppy4) und
@@ -65,6 +41,16 @@ und durch Blenders echten Löser ersetzt — aus Blenders C++-Quelle übersetzt,
   Track To, Damped/Locked Track, Child Of, Limit Location/Distance, Armature, Stretch To.
   *Teilweise:* 2 von 518 Constraints weichen ab (Fußrollen-Paar, bekannt und eingegrenzt).
 - Treiber (Driver) werden exportiert und ausgewertet, statt eingefrorene Werte zu schreiben.
+
+### Rendern mit Blender
+
+- **Ein Klick rendert den ganzen Film über Blenders echte Engine** — Eevee oder Cycles.
+  Kamera, Darsteller und ein Weltausschnitt werden je Auftrag frisch nach Blender gebacken.
+  Ende-zu-Ende gemessen: Klick bis fertiges mp4 in **24 s für 30 Frames**.
+- Das mitgelieferte Blender-Addon richtet sich selbst ein: Bildrate, Importe und Asset-Pfad
+  kommen aus BBS, nichts wird von Hand gepflegt.
+- Ein Render-Reiter in der Seitenleiste wählt die Engine — BBS, Eevee oder Cycles — und
+  startet den Lauf.
 
 ### Bedienung im Viewport — nach Blenders Vorbild
 
@@ -190,18 +176,28 @@ Offen ausgewiesen, nicht verschwiegen:
 - Ein stiller Rückfall in `getDopeSheetY` meldet bei eingeklappten Spuren die oberste Zeile.
   Alle vier Aufrufer wurden geprüft: sichtbar trifft es niemanden. Fix nach dem Release.
 
-### Offene Punkte zur Rechtslage
+### ⛔ Vor einer Veröffentlichung
 
-1. Zwei Modelldateien nennen einen dritten Autor im Dateinamen; eine Weitergabeerlaubnis
+Dieses Repository ist privat. Vor einem Umschalten auf öffentlich sind drei Punkte
+abzuarbeiten, die Rechte Dritter berühren — sie stehen in
+[`docs/VOR-VEROEFFENTLICHUNG.md`](docs/VOR-VEROEFFENTLICHUNG.md):
+
+1. Die alte Historie liegt noch auf GitHubs Servern. Der Schnitt vom 2026-08-24 ist lokal
+   vollständig, aber ein force-push schreibt nur Referenzen um — die alten Objekte sind mit
+   bekanntem Hash weiter abrufbar. GitHub entfernt auf Anfrage nur *sensible* Daten; der
+   verlässliche Weg ist ein frisches Repository für die Veröffentlichung.
+2. Zwei Modelldateien nennen einen dritten Autor im Dateinamen; eine Weitergabeerlaubnis
    ist nicht belegt.
-2. **Der IK-Löser ist nicht abgetrennt.** Er ist aus Blender übersetzt; solange er mit dem
-   Mod in einem JAR steckt, gilt für das Ganze GPL-2.0-or-later (siehe [LICENSE.md](LICENSE.md)).
-3. Das Paket enthält 111 geerbte Assets des BBS mod.
+3. **Der IK-Löser ist noch nicht abgetrennt.** Angestrebt ist MIT für den Mod und GPL nur
+   für den aus Blender übersetzten Löser — solange beides in einem JAR steckt, gilt für das
+   Ganze GPL.
+4. 111 geerbte Assets des BBS mod würden mitverteilt.
 
 ### Bewusst nicht gebaut
 
 - **Kein eigenes Vulkan-Backend und kein eigener Raytracer.** Mojang liefert Vulkan selbst;
-  ein Eigenbau kämpft gegen die Plattform.
+  ein Eigenbau kämpft gegen die Plattform. Der Weg zu Pfadverfolgungs-Qualität führt hier
+  über den Export nach Blender — ein Bild darf dort Sekunden dauern.
 - **Keine IK-Mathematik in-place.** Die Caches haben die Last bereits auf etwa 0 % gebracht.
 - **Kein eigener Rig-Editor.** Das Rig wird in Blender gebaut und importiert, statt eine
   zweite Wahrheit zu erfinden.

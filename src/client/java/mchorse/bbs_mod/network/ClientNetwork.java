@@ -66,6 +66,7 @@ public class ClientNetwork
 
     public static void setup()
     {
+        mchorse.bbs_mod.client.ModelBlockUmwandlungClient.register();
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_CLICKED_MODEL_BLOCK_PACKET), (payload, context) -> handleClientModelBlockPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_PLAYER_FORM_PACKET), (payload, context) -> handlePlayerFormPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_PLAY_FILM_PACKET), (payload, context) -> handlePlayFilmPacket(context.client(), payload.asPacketByteBuf()));
@@ -214,7 +215,7 @@ public class ClientNetwork
 
             client.execute(() ->
             {
-                BBSModClient.getDashboard().getPanels().getPanel(UIFilmPanel.class).receiveActions(filmId, replayId, tick, data);
+                mchorse.bbs_mod.film.capture.GuiRecordingClock.deliver(BBSModClient.getDashboard().getPanels().getPanel(UIFilmPanel.class), filmId, replayId, tick, data);
             });
         });
     }
@@ -481,7 +482,7 @@ public class ClientNetwork
         buf.writeInt(countdown);
         buf.writeBoolean(state);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ACTION_RECORDING)));
+        ServerKontext.senden(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ACTION_RECORDING)), ClientPlayNetworking::send);
     }
 
     public static void sendToggleFilm(String filmId, boolean withCamera)
@@ -491,7 +492,7 @@ public class ClientNetwork
         buf.writeUtf(filmId);
         buf.writeBoolean(withCamera);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_TOGGLE_FILM)));
+        ServerKontext.senden(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_TOGGLE_FILM)), ClientPlayNetworking::send);
     }
 
     public static void sendActionState(String filmId, ActionState state, int tick)
@@ -502,7 +503,7 @@ public class ClientNetwork
         buf.writeByte(state.ordinal());
         buf.writeInt(tick);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ACTION_CONTROL)));
+        ServerKontext.senden(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ACTION_CONTROL)), ClientPlayNetworking::send);
     }
 
     public static void sendSyncData(String filmId, BaseValue data)
@@ -537,7 +538,7 @@ public class ClientNetwork
         buf.writeFloat(bodyYaw);
         buf.writeFloat(pitch);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_PLAYER_TP)));
+        ServerKontext.senden(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_PLAYER_TP)), ClientPlayNetworking::send);
     }
 
     public static void sendFormTrigger(String triggerId, int type)
@@ -547,7 +548,7 @@ public class ClientNetwork
         buf.writeUtf(triggerId);
         buf.writeInt(type);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ANIMATION_STATE_TRIGGER)));
+        ServerKontext.senden(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ANIMATION_STATE_TRIGGER)), ClientPlayNetworking::send);
     }
 
     public static void sendSharedForm(Form form, UUID uuid)
@@ -566,7 +567,7 @@ public class ClientNetwork
 
         buf.writeBoolean(zoom);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ZOOM)));
+        ServerKontext.senden(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ZOOM)), ClientPlayNetworking::send);
     }
 
     public static void sendPauseFilm(String filmId)
@@ -575,7 +576,7 @@ public class ClientNetwork
 
         buf.writeUtf(filmId);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_PAUSE_FILM)));
+        ServerKontext.senden(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_PAUSE_FILM)), ClientPlayNetworking::send);
     }
 
     public static void sendApplyFilmPlayerSettingsToPlayer(Film film)
@@ -592,6 +593,6 @@ public class ClientNetwork
         buf.writeInt(invBytes.length);
         buf.writeBytes(invBytes);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_APPLY_FILM_PLAYER_SETTINGS)));
+        ServerKontext.senden(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_APPLY_FILM_PLAYER_SETTINGS)), ClientPlayNetworking::send);
     }
 }

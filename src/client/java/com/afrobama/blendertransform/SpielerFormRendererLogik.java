@@ -71,6 +71,9 @@ public final class SpielerFormRendererLogik
 
         Morph gestalt = Morph.getMorph(spieler);
         Form form = gestalt == null ? null : gestalt.getForm();
+        if (mchorse.bbs_mod.camera.clips.misc.TrackerClientClip.shouldRenderHand()
+            && mchorse.bbs_mod.camera.clips.misc.TrackerClientClip.currentEntity != null)
+            form = mchorse.bbs_mod.camera.clips.misc.TrackerClientClip.currentEntity.getForm();
 
         if (form == null)
         {

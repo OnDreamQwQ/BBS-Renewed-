@@ -53,10 +53,6 @@ public class BOBJModelAnimator
             current.rotate.x += (float) rotation.x;
             current.rotate.y += (float) rotation.y;
             current.rotate.z += (float) rotation.z;
-
-            /* Compose this action's rotation into the bone's orientation quaternion (radians), so stacked
-             * layers don't euler-add through the pole. The euler readback above is kept for gizmo/IK. */
-            orderedBone.composeOrient(Matrices.toQuaternionZYXRadians((float) rotation.x, (float) rotation.y, (float) rotation.z));
         }
     }
 

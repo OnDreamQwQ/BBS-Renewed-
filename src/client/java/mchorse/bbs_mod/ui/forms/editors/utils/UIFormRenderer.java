@@ -23,6 +23,9 @@ public class UIFormRenderer extends UIModelRenderer
 
     public Form form;
 
+    /** The model id last framed, so a new model is framed once and the user zooms freely after. */
+    private String gerahmt;
+
     @Override
     protected void renderUserModel(UIContext context)
     {
@@ -39,6 +42,13 @@ public class UIFormRenderer extends UIModelRenderer
             return;
         }
 
+        if (this.form instanceof mchorse.bbs_mod.forms.forms.ModelForm modell
+            && !modell.model.get().equals(this.gerahmt)
+            && ModellRahmen.rahmen(this, modell))
+        {
+            this.gerahmt = modell.model.get();
+        }
+
         /* ⭐ AUFGABE 96: das Modell als Bild im Bild einreihen statt sofort zeichnen.
          *
          * Der Sofortzug funktioniert -- er zeichnete 574 Mal in vier Sekunden --, aber er
@@ -49,8 +59,7 @@ public class UIFormRenderer extends UIModelRenderer
         {
             org.joml.Matrix4f pose = new org.joml.Matrix4f(context.batcher.pose().last().pose());
             net.minecraft.client.gui.navigation.ScreenRectangle flaeche =
-                new net.minecraft.client.gui.navigation.ScreenRectangle(
-                    this.area.x, this.area.y, this.area.w, this.area.h);
+                mchorse.bbs_mod.ui.framework.UISkala.nachMinecraft(this.area);
 
             context.batcher.bildImBild(new mchorse.bbs_mod.ui.framework.elements.utils.vorschau.VorschauModellZustand(
                 this.form, this.entity, this.camera,
@@ -59,7 +68,7 @@ public class UIFormRenderer extends UIModelRenderer
                  * Zeichner zwischen zwei Posen weiter, obwohl der Tick steht, und die
                  * Nullinie einer Messung wird nie 0. */
                 mchorse.bbs_mod.graphics.Standbild.uebergang(context.getTransition()),
-                this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                flaeche.left(), flaeche.top(), flaeche.right(), flaeche.bottom(),
                 flaeche, flaeche));
 
             mchorse.bbs_mod.graphics.Messpunkt.zaehle("formrenderer.eingereiht");

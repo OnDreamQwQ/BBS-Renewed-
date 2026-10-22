@@ -32,7 +32,8 @@ public class ActionManager
 
     public void tick()
     {
-        this.players.removeIf((player) ->
+        /* Jede Wiedergabe tickt im Arbeitsplatz, der sie angestossen hat (geschichteter Server-Code, gemeinsamer Client) */
+        this.players.removeIf((player) -> mchorse.bbs_mod.network.ServerKontext.in(player.kontext, () ->
         {
             boolean tick = player.tick();
 
@@ -47,7 +48,7 @@ public class ActionManager
             }
 
             return tick;
-        });
+        }));
 
         for (Map.Entry<ServerPlayer, ActionRecorder> entry : this.recorders.entrySet())
         {
@@ -93,6 +94,7 @@ public class ActionManager
 
     public ActionPlayer play(ServerPlayer serverPlayer, ServerLevel world, Film film, int tick, int countdown, int exception, PlayerType type)
     {
+        EditorObserverProtection.register();
         if (film != null)
         {
             ActionPlayer player = new ActionPlayer(serverPlayer, world, film, tick, countdown, exception, type);
@@ -121,6 +123,15 @@ public class ActionManager
                 it.remove();
             }
         }
+    }
+
+    public boolean isEditorObserver(net.minecraft.world.entity.LivingEntity entity)
+    {
+        for (ActionPlayer player : this.players)
+        {
+            if (player.isEditorObserver(entity)) return true;
+        }
+        return false;
     }
 
     /* Actions recording */

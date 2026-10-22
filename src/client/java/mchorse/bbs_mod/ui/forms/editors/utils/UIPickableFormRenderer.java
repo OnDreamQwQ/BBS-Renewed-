@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 /* 26.2: com.mojang.blaze3d.shaders.Uniform ist ersatzlos entfallen -- es gibt keine
  * Einzel-Uniforms mehr, die man am Shader setzen koennte, nur noch Uniform-BLOECKE, die ein
  * Zeichendurchgang bindet. Diese Datei hat das schon hinter sich; nur der Import stand noch. */
@@ -31,7 +31,7 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.LightCoordsUtil;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 
@@ -197,14 +197,13 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
              * sind das verschiedene). Der Rest ist derselbe Zustand. */
             org.joml.Matrix4f pose = new org.joml.Matrix4f(context.batcher.pose().last().pose());
             net.minecraft.client.gui.navigation.ScreenRectangle flaeche =
-                new net.minecraft.client.gui.navigation.ScreenRectangle(
-                    this.area.x, this.area.y, this.area.w, this.area.h);
+                mchorse.bbs_mod.ui.framework.UISkala.nachMinecraft(this.area);
 
             context.batcher.bildImBild(new mchorse.bbs_mod.ui.framework.elements.utils.vorschau.VorschauModellZustand(
                 this.form, this.getTargetEntity(), this.camera,
                 new Matrix4f(this.camera.projection), pose,
                 mchorse.bbs_mod.graphics.Standbild.uebergang(context.getTransition()),
-                this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                flaeche.left(), flaeche.top(), flaeche.right(), flaeche.bottom(),
                 flaeche, flaeche));
 
             if (this.form.hitbox.get())
@@ -260,7 +259,10 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
              * gebunden, sondern beim Anlegen eines RenderPass benannt -- wer woandershin
              * zeichnen will, gibt das Ziel dort an. */
 
-            GlStateManager._enableScissorTest();
+            if (mchorse.bbs_mod.graphics.GpuBackend.isOpenGl())
+            {
+                GlStateManager._enableScissorTest();
+            }
         }
         else
         {

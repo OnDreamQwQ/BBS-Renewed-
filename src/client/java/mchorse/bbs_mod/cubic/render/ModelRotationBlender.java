@@ -97,14 +97,14 @@ public final class ModelRotationBlender
 
             desiredDirLocal.normalize();
 
-            Quaternionf base = bone.evaluatedRotation();
+            Quaternionf base = Matrices.toQuaternionZYXRadians(bone.transform.rotate.x, bone.transform.rotate.y, bone.transform.rotate.z);
             Quaternionf localRot = Matrices.fromToMirroredX(restDirLocal, desiredDirLocal);
 
             localRot.mul(Matrices.twistAbout(base, restDirLocal));
 
             Quaternionf applied = factor >= 1F - EPS ? localRot : new Quaternionf(base).slerp(localRot, factor);
 
-            bone.orient = applied;
+            bone.transform.rotate.set(Matrices.toCompatibleEulerZYXRadians(applied, bone.transform.rotate, new Vector3f()));
             parentWorld.mul(applied);
         }
     }

@@ -25,14 +25,18 @@ public class UIWerkzeugleisteNano extends UIElement
 
 	private final UIFilmPreview preview;
 	private final NanoFlaeche flaeche;
+	/** Tween-Regler am unteren Viewport-Rand; sein Knopf sitzt hier in der Werkzeuggruppe */
+	public final mchorse.bbs_mod.ui.film.replays.UITweenLeiste tween;
 
 	public UIWerkzeugleisteNano(UIFilmPreview preview)
 	{
 		this.preview = preview;
 		this.flaeche = new NanoFlaeche(this::zeichnen);
 		this.flaeche.relative(this).x(0).y(0).w(1F).h(1F);
-		this.flaeche.beimRechtsklick((id, punkt) -> this.openNativeContext(id));
 		this.add(this.flaeche);
+		this.tween = new mchorse.bbs_mod.ui.film.replays.UITweenLeiste(preview);
+		this.tween.relative(preview).full(preview);
+		preview.add(this.tween);
 	}
 
 	/** Breite/Hoehe, die die Leiste braucht — der Viewport setzt sie damit selbst. */
@@ -63,7 +67,7 @@ public class UIWerkzeugleisteNano extends UIElement
 	 * das Feld staende nach dem Swap auf 0 — der Hotswap-Waechter lehnt es zu Recht ab. */
 	private static int trennung()
 	{
-		return 6;
+		return 5;
 	}
 
 	/** Abstand der schwebenden Leiste zur Viewport-Kante — muss zu UIFilmPreview passen.
@@ -79,10 +83,9 @@ public class UIWerkzeugleisteNano extends UIElement
 		return new Knopf[] {
 			new Knopf("control", "Control", 0xCFCFCF, p -> p.control),
 			new Knopf("fly", "Fly mode", 0xCFCFCF, p -> p.flight),
-			new Knopf("teleport", "Teleport to camera", 0xCFCFCF, p -> p.teleport),
-			new Knopf("persp", "Perspective", 0xCFCFCF, p -> p.perspective),
 			new Knopf("onion", "Onion skin", 0xCFCFCF, p -> p.onionSkin),
 			new Knopf("path", "Motion path", 0xCFCFCF, p -> p.motionPath),
+			new Knopf("breakdown", "Tween slider (breakdown)", 0xCFCFCF, p -> p.werkzeuge.tween.knopf),
 			new Knopf("rec", "Record replay", 0xE58F89, p -> p.recordReplay),
 			new Knopf("camera", "Record video", 0xCFCFCF, p -> p.recordVideo),
 		};
@@ -113,24 +116,6 @@ public class UIWerkzeugleisteNano extends UIElement
 
 		return Math.max(1, (knoepfe + passt - 1) / passt);
 	}
-
-	private void openNativeContext(String id)
-	{
-		for (Knopf button : knoepfe())
-		{
-			if (button.titel.equals(id))
-			{
-				UIIcon target = button.ziel(this.preview);
-				mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu menu = target.createContextMenu(this.getContext());
-				if (menu != null && !menu.isEmpty())
-				{
-					this.getContext().setContextMenu(menu);
-				}
-				return;
-			}
-		}
-	}
-
 
 	@Override
 	public void afterResizeApplied()
@@ -187,9 +172,11 @@ public class UIWerkzeugleisteNano extends UIElement
 	private float knopf(long vg, NanoFlaeche f, float x, float y, float gr, float k,
 		String symbol, String titel, UIIcon ziel, int farbe)
 	{
-		if (f.istHover(titel))
+		boolean an = "breakdown".equals(symbol) && mchorse.bbs_mod.ui.film.replays.UITweenLeiste.offen(this.preview);
+
+		if (an || f.istHover(titel))
 		{
-			NanoStifte.flaecheArgb(vg, x, y, gr, gr, 4F * k, 0x22FFFFFF);
+			NanoStifte.flaecheArgb(vg, x, y, gr, gr, 4F * k, an ? 0x664772B3 : 0x22FFFFFF);
 		}
 
 		/* Asset zuerst; NanoBilder meldet false, wenn die PNG fehlt — dann greift das

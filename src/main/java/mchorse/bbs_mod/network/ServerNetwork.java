@@ -154,20 +154,20 @@ public class ServerNetwork
         registerS2C(CLIENT_REFRESH_MODEL_BLOCKS);
         registerS2C(CLIENT_REQUEST_FILM_RESYNC);
 
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PLAYER_FORM_PACKET), (payload, context) -> handlePlayerFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MANAGER_DATA_PACKET), (payload, context) -> handleManagerDataPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ACTION_RECORDING), (payload, context) -> handleActionRecording(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_TOGGLE_FILM), (payload, context) -> handleToggleFilm(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ACTION_CONTROL), (payload, context) -> handleActionControl(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_FILM_DATA_SYNC), (payload, context) -> handleSyncData(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PLAYER_TP), (payload, context) -> handleTeleportPlayer(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ANIMATION_STATE_TRIGGER), (payload, context) -> handleAnimationStateTriggerPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_SHARED_FORM), (payload, context) -> handleSharedFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ZOOM), (payload, context) -> handleZoomPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PAUSE_FILM), (payload, context) -> handlePauseFilmPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_APPLY_FILM_PLAYER_SETTINGS), (payload, context) -> handleApplyFilmPlayerSettings(context.server(), context.player(), payload.asPacketByteBuf()));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> ServerKontext.empfangen(payload, () -> handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> ServerKontext.empfangen(payload, () -> handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PLAYER_FORM_PACKET), (payload, context) -> ServerKontext.empfangen(payload, () -> handlePlayerFormPacket(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MANAGER_DATA_PACKET), (payload, context) -> ServerKontext.empfangen(payload, () -> handleManagerDataPacket(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ACTION_RECORDING), (payload, context) -> ServerKontext.empfangen(payload, () -> handleActionRecording(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_TOGGLE_FILM), (payload, context) -> ServerKontext.empfangen(payload, () -> handleToggleFilm(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ACTION_CONTROL), (payload, context) -> ServerKontext.empfangen(payload, () -> handleActionControl(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_FILM_DATA_SYNC), (payload, context) -> ServerKontext.empfangen(payload, () -> handleSyncData(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PLAYER_TP), (payload, context) -> ServerKontext.empfangen(payload, () -> handleTeleportPlayer(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ANIMATION_STATE_TRIGGER), (payload, context) -> ServerKontext.empfangen(payload, () -> handleAnimationStateTriggerPacket(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_SHARED_FORM), (payload, context) -> ServerKontext.empfangen(payload, () -> handleSharedFormPacket(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ZOOM), (payload, context) -> ServerKontext.empfangen(payload, () -> handleZoomPacket(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PAUSE_FILM), (payload, context) -> ServerKontext.empfangen(payload, () -> handlePauseFilmPacket(context.server(), context.player(), payload.asPacketByteBuf())));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_APPLY_FILM_PLAYER_SETTINGS), (payload, context) -> ServerKontext.empfangen(payload, () -> handleApplyFilmPlayerSettings(context.server(), context.player(), payload.asPacketByteBuf())));
     }
 
     public record BufPayload(byte[] data, CustomPacketPayload.Type<BufPayload> id) implements CustomPacketPayload
@@ -336,10 +336,8 @@ public class ServerNetwork
 
             if (op == RepositoryOperation.LOAD)
             {
-                String id = data.getString("id");
-                Film film = films.load(id);
-
-                sendManagerData(player, callbackId, op, film.toData());
+                Film film = films.load(data.getString("id"));
+                sendManagerData(player, callbackId, op, film == null ? new ByteType(false) : film.toData());
             }
             else if (op == RepositoryOperation.SAVE)
             {
@@ -355,9 +353,11 @@ public class ServerNetwork
             }
             else if (op == RepositoryOperation.KEYS)
             {
-                ListType list = DataStorageUtils.stringListToData(films.getKeys());
-
-                sendManagerData(player, callbackId, op, list);
+                sendManagerData(player, callbackId, op, DataStorageUtils.stringListToData(films.getKeys()));
+            }
+            else if (op == RepositoryOperation.BACKUPS)
+            {
+                sendManagerData(player, callbackId, op, DataStorageUtils.stringListToData(films.getBackupKeys(data.getString("id"))));
             }
             else if (op == RepositoryOperation.ADD_FOLDER)
             {

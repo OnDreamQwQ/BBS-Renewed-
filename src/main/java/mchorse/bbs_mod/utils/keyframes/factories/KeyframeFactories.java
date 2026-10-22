@@ -15,7 +15,6 @@ public class KeyframeFactories
     public static final TransformKeyframeFactory TRANSFORM = new TransformKeyframeFactory();
     public static final PoseTransformKeyframeFactory POSE_TRANSFORM = new PoseTransformKeyframeFactory();
     public static final PoseKeyframeFactory POSE = new PoseKeyframeFactory();
-    public static final IKKeyframeFactory IK = new IKKeyframeFactory();
     public static final PhysicsKeyframeFactory PHYSICS = new PhysicsKeyframeFactory();
     public static final WindKeyframeFactory WIND = new WindKeyframeFactory();
     public static final BooleanKeyframeFactory BOOLEAN = new BooleanKeyframeFactory();
@@ -54,7 +53,6 @@ public class KeyframeFactories
         FACTORIES.put("transform", TRANSFORM);
         FACTORIES.put("pose_transform", POSE_TRANSFORM);
         FACTORIES.put("pose", POSE);
-        FACTORIES.put("ik", IK);
         FACTORIES.put("physics", PHYSICS);
         FACTORIES.put("wind", WIND);
         FACTORIES.put("boolean", BOOLEAN);

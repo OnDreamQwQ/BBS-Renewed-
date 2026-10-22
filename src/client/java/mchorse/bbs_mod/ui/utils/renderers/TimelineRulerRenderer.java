@@ -114,6 +114,17 @@ public class TimelineRulerRenderer
         context.batcher.unclip(context);
     }
 
+    /** Etikett des Abspielkopfs (Flaechen-y, links, rechts) aus dem letzten Bild: Skalenzahlen darunter fallen weg,
+     *  sonst schaut die zweite Ziffer rechts heraus (Zahl ab Strich +4, Etikett um den Strich zentriert). */
+    private static final int[] AUSSPARUNG = {Integer.MIN_VALUE, 0, 0};
+
+    public static void aussparen(Area area, int links, int rechts)
+    {
+        AUSSPARUNG[0] = area.y;
+        AUSSPARUNG[1] = links;
+        AUSSPARUNG[2] = rechts;
+    }
+
     private static void renderTicks(
         UIContext context,
         Area area,
@@ -163,7 +174,14 @@ public class TimelineRulerRenderer
 
             if (major && x > area.x - labelMargin)
             {
-                context.batcher.textShadow(labelFormatter.apply((int) tick), x + 4, area.y + 2, labelColor);
+                String text = labelFormatter.apply((int) tick);
+                boolean verdeckt = AUSSPARUNG[0] == area.y && x + 4 < AUSSPARUNG[2]
+                    && x + 4 + context.batcher.getFont().getWidth(text) > AUSSPARUNG[1];
+
+                if (!verdeckt)
+                {
+                    context.batcher.textShadow(text, x + 4, area.y + 2, labelColor);
+                }
             }
         }
     }
@@ -198,7 +216,7 @@ public class TimelineRulerRenderer
         int majorColor = Colors.setA(BBSSettings.dividerColor(), GRID_MAJOR_ALPHA);
         int minorColor = Colors.setA(BBSSettings.dividerColor(), GRID_MINOR_ALPHA);
 
-        context.batcher.clip(area.x, top, area.ex(), area.ey(), context);
+        context.batcher.clip(area.x, top, area.w, area.ey() - top, context);
 
         long first = Math.max(0, (long) Math.floor(startTick / (double) minor) * minor);
 

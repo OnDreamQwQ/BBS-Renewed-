@@ -6,9 +6,8 @@ import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.joml.Matrices;
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.IndexType;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.joml.Matrix4f;
 import org.lwjgl.system.MemoryUtil;
@@ -47,6 +46,7 @@ public class BOBJModelVAO implements IModelVAO
     private final int indexCount;
     private final int[] indices;
     private int count;
+    private GpuBuffer vitrailCorners;
 
     /**
      * 26.2: aus sechs GL-Puffernummern werden drei GpuBuffer.
@@ -86,7 +86,7 @@ public class BOBJModelVAO implements IModelVAO
     private float[] tmpTangents;
     private final LinkedHashMap<Long, SkinPose> skinCache = new LinkedHashMap<>(8, 0.75F, true);
     private SkinPose aktiveSkinPose;
-    private mchorse.bbs_mod.bobj.BOBJHaut.Palette hautPalette;
+    private BOBJLinearHaut hautPalette;
     private BOBJGpuSkin gpuSkin;
     private boolean gpuMode;
     private boolean gpuSupportChecked;
@@ -112,7 +112,7 @@ public class BOBJModelVAO implements IModelVAO
          * property is an explicit compatibility fallback, read only at model load. */
         this.indexed = !(this instanceof BOBJModelSimpleVAO)
             && !Boolean.getBoolean("bbs.bobj.legacyTriangles");
-        BOBJIndexedData packed = this.indexed ? BOBJIndexedData.pack(data) : null;
+        BOBJIndexedData packed = this.indexed ? BOBJPackSpeicher.pack(data) : null;
         this.renderData = packed == null ? data : packed.vertices;
         this.indices = packed == null ? null : packed.indices;
         this.indexCount = data.posData.length / 3;
@@ -166,7 +166,8 @@ public class BOBJModelVAO implements IModelVAO
              * genau deshalb einen Messlauf gekostet. Massgeblich ist nicht, wie der Puffer
              * entsteht, sondern ob er je wieder beschrieben wird. */
             return RenderSystem.getDevice().createBuffer(() -> name,
-                GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, roh);
+                GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC
+                    | GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, roh);
         }
         finally
         {
@@ -206,7 +207,8 @@ public class BOBJModelVAO implements IModelVAO
             roh.asIntBuffer().put(werte);
 
             return RenderSystem.getDevice().createBuffer(() -> name,
-                GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, roh);
+                GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC
+                    | GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, roh);
         }
         finally
         {
@@ -223,7 +225,7 @@ public class BOBJModelVAO implements IModelVAO
             roh.asIntBuffer().put(werte);
 
             return RenderSystem.getDevice().createBuffer(() -> "bobj-indizes",
-                GpuBuffer.USAGE_INDEX, roh);
+                GpuBuffer.USAGE_INDEX | GpuBuffer.USAGE_COPY_SRC | GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, roh);
         }
         finally
         {
@@ -252,6 +254,11 @@ public class BOBJModelVAO implements IModelVAO
      */
     public void delete()
     {
+        if (this.vitrailCorners != null)
+        {
+            this.vitrailCorners.close();
+            this.vitrailCorners = null;
+        }
         this.skinCacheLeeren();
 
         if (this.verzug != null)
@@ -334,18 +341,6 @@ public class BOBJModelVAO implements IModelVAO
     public void updateMesh(StencilMap stencilMap, mchorse.bbs_mod.obj.shapes.ShapeKeys keys,
         boolean gpuAllowed)
     {
-        /* ⛔ Getriebene Shape Keys ERST hier, nach setupMatrices: der Treiber liest Regler
-         * und Knochenlagen, und die stehen vorher noch auf dem letzten Bild. In eine KOPIE,
-         * damit die Werte des Animators an der Form unangetastet bleiben — das Rig
-         * ergaenzt, es uebernimmt nicht. */
-        if (this.armature != null
-            && this.armature.zwang instanceof mchorse.bbs_mod.cubic.ik.RigMechanik mechanik
-            && mechanik.treibtShapeKeys())
-        {
-            keys = keys == null ? new mchorse.bbs_mod.obj.shapes.ShapeKeys() : keys.copy();
-            mechanik.shapeKeys(this.armature, keys);
-        }
-
         this.shapeKeys = keys;
 
         this.updateMesh(stencilMap, this.armature.matrices, gpuAllowed);
@@ -368,7 +363,7 @@ public class BOBJModelVAO implements IModelVAO
      */
     private float[] ausgangslagen()
     {
-        java.util.Map<String, float[]> bahnen = this.renderData.shapeData;
+        java.util.Map<String, mchorse.bbs_mod.bobj.ShapeDelta> bahnen = this.renderData.shapeData;
 
         if (bahnen.isEmpty() || this.shapeKeys == null || this.shapeKeys.shapeKeys.isEmpty())
         {
@@ -380,7 +375,7 @@ public class BOBJModelVAO implements IModelVAO
 
         for (java.util.Map.Entry<String, Float> e : this.shapeKeys.shapeKeys.entrySet())
         {
-            float[] ziel = bahnen.get(e.getKey());
+            mchorse.bbs_mod.bobj.ShapeDelta ziel = bahnen.get(e.getKey());
             float wert = e.getValue() == null ? 0F : e.getValue();
 
             if (ziel == null || wert == 0F)
@@ -400,10 +395,10 @@ public class BOBJModelVAO implements IModelVAO
             }
 
             /* Wie der Cubic-Renderer: base + wert * (ziel - base), aufaddiert ueber alle
-             * Keys, damit sich zwei Keys ueberlagern statt einander zu ersetzen. */
-            for (int i = 0; i < basis.length; i++)
+             * Keys, damit sich zwei Keys ueberlagern statt einander zu ersetzen -- nur ueber die bewegten Werte. */
+            for (int j = 0; j < ziel.index().length; j++)
             {
-                this.verzogen[i] += wert * (ziel[i] - basis[i]);
+                this.verzogen[ziel.index()[j]] += wert * ziel.differenz()[j];
             }
         }
 
@@ -429,20 +424,6 @@ public class BOBJModelVAO implements IModelVAO
         return this.verzug.anwenden(this.shapeKeys.shapeKeys);
     }
 
-    /** B-Bone-Segmentwahl je Vertex-Gewicht, einmal aus der Ruhelage (siehe {@code BOBJHaut}). */
-    private mchorse.bbs_mod.bobj.BOBJHaut.Segmente segmente;
-
-    private mchorse.bbs_mod.bobj.BOBJHaut.Segmente segmente()
-    {
-        if (this.segmente == null)
-        {
-            this.segmente = new mchorse.bbs_mod.bobj.BOBJHaut.Segmente();
-        }
-
-        this.segmente.sichern(this.count);
-
-        return this.segmente;
-    }
 
     public void updateMesh(StencilMap stencilMap, Matrix4f[] matrices)
     {
@@ -461,9 +442,8 @@ public class BOBJModelVAO implements IModelVAO
         {
             if (this.hautPalette == null)
             {
-                this.hautPalette = mchorse.bbs_mod.bobj.BOBJHaut.Palette.erstellen(
-                    this.armature, this.renderData.posData, this.renderData.weightData,
-                    this.renderData.boneIndexData, this.count, this.segmente());
+                this.hautPalette = BOBJLinearHaut.erstellen(this.armature, this.renderData.posData, this.renderData.weightData,
+                    this.renderData.boneIndexData, this.count);
             }
 
             this.gpuSupported = BOBJGpuSkin.supported(this.hautPalette);
@@ -506,13 +486,11 @@ public class BOBJModelVAO implements IModelVAO
             {
                 float[] oldNormals = this.renderData.normData;
                 pose = this.neueSkinPose(gpu);
-                mchorse.bbs_mod.bobj.BOBJHaut.Segmente segmente = this.segmente();
 
                 if (this.hautPalette == null)
                 {
-                    this.hautPalette = mchorse.bbs_mod.bobj.BOBJHaut.Palette.erstellen(
-                        this.armature, this.renderData.posData, this.renderData.weightData,
-                        this.renderData.boneIndexData, this.count, segmente);
+                    this.hautPalette = BOBJLinearHaut.erstellen(this.armature, this.renderData.posData, this.renderData.weightData,
+                        this.renderData.boneIndexData, this.count);
                 }
 
                 if (gpu)
@@ -526,7 +504,8 @@ public class BOBJModelVAO implements IModelVAO
                         if (pose.position == null)
                         {
                             pose.position = RenderSystem.getDevice().createBuffer(() -> "bobj-morph-pose",
-                                GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, this.verzug.daten());
+                                GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC
+                                    | GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, this.verzug.daten());
                         }
                         else
                         {
@@ -648,7 +627,7 @@ public class BOBJModelVAO implements IModelVAO
         this.lichtGueltig = true;
     }
 
-    /** Gleiche Tie-Break-Regel wie BOBJHaut.vertex, aber einmalig statt pro Bild. */
+    /** Dominanter Knochen je Ecke, aber einmalig statt pro Bild. */
     private int dominanterKnochen(int vertex)
     {
         float maxWeight = -1F;
@@ -687,35 +666,7 @@ public class BOBJModelVAO implements IModelVAO
             return;
         }
 
-        GpuBuffer aktuellePosition = this.aktiveSkinPose == null
-            || this.gpuMode && !this.aktiveSkinPose.morphed
-            ? this.position : this.aktiveSkinPose.position;
-        GpuBuffer aktuelleNormale = this.aktiveSkinPose == null || this.gpuMode
-            ? this.normale : this.aktiveSkinPose.normale;
-
-        if (IrisModelBuffers.tryDraw(pass, aktuellePosition, aktuelleNormale, this.texturUV,
-            this.indexed ? this.indexBuffer : null, this.indexed ? this.indexCount : this.count)) return;
-
-        pass.setVertexBuffer(ModelVAOPipeline.BINDUNG_POSITION, aktuellePosition.slice());
-        pass.setVertexBuffer(ModelVAOPipeline.BINDUNG_NORMALE, aktuelleNormale.slice());
-        pass.setVertexBuffer(ModelVAOPipeline.BINDUNG_LICHT, this.licht.slice());
-        pass.setVertexBuffer(ModelVAOPipeline.BINDUNG_UV0, this.texturUV.slice());
-
-        if (this.gpuMode)
-        {
-            this.gpuSkin.bind(pass);
-        }
-
-        if (this.indexed)
-        {
-            pass.setIndexBuffer(this.indexBuffer, IndexType.INT);
-            pass.drawIndexed(this.indexCount, 1, 0, 0, 0);
-        }
-        else
-        {
-            /* SimpleVAO und der explizite Legacy-Fallback behalten die Originalecken. */
-            pass.draw(this.count, 1, 0, 0);
-        }
+        this.currentDrawInputs().draw(pass);
     }
 
     @Override
@@ -727,6 +678,41 @@ public class BOBJModelVAO implements IModelVAO
     public GpuBuffer skinMatrices()
     {
         return this.gpuMode && this.aktiveSkinPose != null ? this.aktiveSkinPose.skinMatrices : null;
+    }
+
+    public mchorse.bbs_mod.integrations.vitrail.VitrailMeshInputs vitrailInputs()
+    {
+        if (this.vitrailCorners == null)
+            this.vitrailCorners = mchorse.bbs_mod.integrations.vitrail.VitrailCornerBuffer.create(this.indexCount);
+        return this.currentDrawInputs().vitrailInputs(this.vitrailCorners, this.count);
+    }
+
+    private BOBJDrawInputs currentDrawInputs()
+    {
+        GpuBuffer p = this.aktiveSkinPose == null || this.gpuMode && !this.aktiveSkinPose.morphed
+            ? this.position : this.aktiveSkinPose.position;
+        GpuBuffer n = this.aktiveSkinPose == null || this.gpuMode ? this.normale : this.aktiveSkinPose.normale;
+        return new BOBJDrawInputs(this, p, n, this.texturUV, this.licht, this.indexed ? this.indexBuffer : null,
+            this.indexed ? this.indexCount : this.count, this.gpuMode ? this.gpuSkin : null, this.skinMatrices());
+    }
+
+    /** Read-only state for the optional paused cache, after shape drivers have evaluated. */
+    public Object pausedPoseIdentity()
+    {
+        return this.aktiveSkinPose;
+    }
+
+    public java.util.Map<String, Float> pausedPoseShapes()
+    {
+        return this.shapeKeys == null ? java.util.Collections.emptyMap() : this.shapeKeys.shapeKeys;
+    }
+
+    public boolean pausedPoseReady(Object expectedPose, boolean gpuAllowed)
+    {
+        boolean desiredGpu = BOBJGpuSkin.ENABLED && gpuAllowed && this.indexed
+            && !mchorse.bbs_mod.client.BBSRendering.isIrisShadersEnabled();
+        return BobjPoseSnapshot.ready(this.meshGueltig, this.aktiveSkinPose, expectedPose,
+            this.gpuMode, desiredGpu, this.gpuSupportChecked, this.gpuSupported);
     }
 
     public boolean gpuSkinAktiv()

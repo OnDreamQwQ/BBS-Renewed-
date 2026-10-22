@@ -234,7 +234,8 @@ public class MittelklickAchse
             return;
         }
 
-        Axis achse = AchsenNaehe.naechsteAchse(this.zug, this.wirt.raum(), mausX - this.ursprungX, mausY - this.ursprungY);
+        /* Achswahl nach Mausrichtung ist in dieser Fassung nicht gebaut: keine Achse */
+        Axis achse = null;
 
         if (achse == null)
         {
@@ -254,10 +255,10 @@ public class MittelklickAchse
         this.wirt.aufAchseZwingen(achse, this.ebene);
     }
 
-    /** Abschaltbar per Einstellung, und nur waehrend einer laufenden Bearbeitung scharf. */
+    /** Die Achswahl per Mittelklick ist in dieser Fassung nicht gebaut: nie scharf */
     private boolean istScharf()
     {
-        return BBSSettings.transformMiddleClickAxis.get() && this.wirt.istBearbeitung();
+        return false;
     }
 
     private void zuruecksetzen()

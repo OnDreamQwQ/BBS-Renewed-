@@ -113,6 +113,13 @@ public class WaveReader extends BinaryReader
                                 String string = new String(stringData);
 
                                 list.entries.add(new Pair<>(id, string));
+
+                                /* RIFF pads odd-sized sub-chunks (ffmpeg's 13-byte ISFT): unskipped, the
+                                 * next id started on the pad byte and readInt hit EOF, losing the list */
+                                if ((size & 1) != 0)
+                                {
+                                    bytes.skip(1L);
+                                }
                             }
 
                             lists.add(list);

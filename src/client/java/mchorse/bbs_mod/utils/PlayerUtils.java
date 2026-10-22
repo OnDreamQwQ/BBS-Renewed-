@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.utils;
 
 import com.mojang.authlib.GameProfile;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.network.ClientNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -9,12 +11,46 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import org.joml.Vector3d;
 
 public class PlayerUtils
 {
     public static void teleport(double x, double y, double z, float yaw, float pitch)
     {
         teleport(x, y, z, yaw, yaw, pitch);
+    }
+
+    /**
+     * Put the player where the replay stands at the tick (position, yaw, head, body, pitch).
+     * A replay without position keys is left alone: it reads 0 and would drop the player at
+     * the origin. Returns the spot, or null; the teleport is a server round trip, so the
+     * player is not there yet when this returns (BBS FS 0aeb1a153, 433c5c82e).
+     */
+    public static Vector3d teleportToReplay(Replay replay, int tick)
+    {
+        LocalPlayer player = Minecraft.getInstance().player;
+        ReplayKeyframes keyframes = replay == null ? null : replay.keyframes;
+
+        if (player == null || keyframes == null || (keyframes.x.isEmpty() && keyframes.y.isEmpty() && keyframes.z.isEmpty()))
+        {
+            return null;
+        }
+
+        /* Through the replay's own clock, so a looping replay hands over the frame on screen */
+        int t = replay.getTick(tick);
+        double x = keyframes.x.interpolate(t);
+        double y = keyframes.y.interpolate(t);
+        double z = keyframes.z.interpolate(t);
+        float headYaw = keyframes.headYaw.interpolate(t).floatValue();
+        float pitch = keyframes.pitch.interpolate(t).floatValue();
+
+        teleport(x, y, z, headYaw, pitch);
+        player.setYRot(keyframes.yaw.interpolate(t).floatValue());
+        player.setYHeadRot(headYaw);
+        player.setYBodyRot(keyframes.bodyYaw.interpolate(t).floatValue());
+        player.setXRot(pitch);
+
+        return new Vector3d(x, y, z);
     }
 
     public static void teleport(double x, double y, double z, float yaw, float bodyYaw, float pitch)

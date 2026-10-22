@@ -96,6 +96,14 @@ public class SchattenUndSchild
             shadowZ += offset.z;
         }
 
+        /* Vanilla's shadow walks the blocks from floor(y - r) to floor(y): at y >= 2^31 the bound is
+         * Integer.MAX_VALUE and the int loop never ends (a typed 11111111111111 froze the game, 2026-10-18).
+         * Entities never get there, actors do; no shadow outside the world's 30 million blocks, nor for NaN */
+        if (!(Math.abs(shadowX) < 3.0E7D && Math.abs(shadowY) < 3.0E7D && Math.abs(shadowZ) < 3.0E7D))
+        {
+            return;
+        }
+
         stack.pushPose();
         stack.translate(shadowX - cx, shadowY - cy, shadowZ - cz);
 

@@ -67,6 +67,7 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         UIIcon defaultButton = null;
         String defaultMod = null;
 
+        mchorse.bbs_mod.ui.framework.elements.input.keyframes.PreviewSettings.details();
         for (Settings settings : BBSMod.getSettings().modules.values())
         {
             UIIcon icon = new UIIcon(settings.icon, (b) -> this.selectConfig(settings.getId(), b));

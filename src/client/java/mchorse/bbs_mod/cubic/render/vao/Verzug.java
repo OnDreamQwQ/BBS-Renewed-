@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
+import mchorse.bbs_mod.bobj.ShapeDelta;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -36,26 +36,25 @@ import java.util.Map;
 final class Verzug implements AutoCloseable
 {
     private final float[] basis;
-    private final Map<String, Bahn> bahnen = new HashMap<>();
+    private final Map<String, ShapeDelta> bahnen;
     private final boolean[] markiert;
     private final int[] beruehrt;
     private int beruehrtZahl;
     private ByteBuffer roh;
     private final FloatBuffer werte;
 
-    Verzug(float[] basis, Map<String, float[]> ziele)
+    /** Die Deltas kommen fertig vom Loader ({@link ShapeDelta}); frueher rechnete Verzug sie hier aus vollen Bahnen. */
+    Verzug(float[] basis, Map<String, ShapeDelta> ziele)
     {
         this.basis = basis;
         this.markiert = new boolean[basis.length];
+        this.bahnen = ziele;
 
         int summe = 0;
 
-        for (Map.Entry<String, float[]> e : ziele.entrySet())
+        for (ShapeDelta bahn : ziele.values())
         {
-            Bahn bahn = Bahn.aus(basis, e.getValue());
-
-            this.bahnen.put(e.getKey(), bahn);
-            summe += bahn.index.length;
+            summe += bahn.index().length;
         }
 
         this.beruehrt = new int[Math.min(summe, basis.length)];
@@ -85,7 +84,7 @@ final class Verzug implements AutoCloseable
 
         for (Map.Entry<String, Float> e : gewichte.entrySet())
         {
-            Bahn bahn = this.bahnen.get(e.getKey());
+            ShapeDelta bahn = this.bahnen.get(e.getKey());
             float wert = e.getValue() == null ? 0F : e.getValue();
 
             if (bahn == null || wert == 0F)
@@ -95,8 +94,8 @@ final class Verzug implements AutoCloseable
 
             wirkt = true;
 
-            int[] index = bahn.index;
-            float[] differenz = bahn.differenz;
+            int[] index = bahn.index();
+            float[] differenz = bahn.differenz();
 
             for (int j = 0; j < index.length; j++)
             {
@@ -128,41 +127,6 @@ final class Verzug implements AutoCloseable
         {
             MemoryUtil.memFree(this.roh);
             this.roh = null;
-        }
-    }
-
-    /** Die Werte, die ein Key bewegt, und seine Differenz zur Ruhelage. */
-    private record Bahn(int[] index, float[] differenz)
-    {
-        static Bahn aus(float[] basis, float[] ziel)
-        {
-            int n = 0;
-
-            for (int i = 0; i < basis.length; i++)
-            {
-                if (ziel[i] - basis[i] != 0F)
-                {
-                    n++;
-                }
-            }
-
-            int[] index = new int[n];
-            float[] differenz = new float[n];
-            int j = 0;
-
-            for (int i = 0; i < basis.length; i++)
-            {
-                float d = ziel[i] - basis[i];
-
-                if (d != 0F)
-                {
-                    index[j] = i;
-                    differenz[j] = d;
-                    j++;
-                }
-            }
-
-            return new Bahn(index, differenz);
         }
     }
 }

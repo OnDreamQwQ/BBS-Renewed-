@@ -1,4 +1,4 @@
-# BBS Renewed — Minecraft 26.2
+# BBS — Minecraft 26.2 fork
 
 A fork of the BBS animation mod for Minecraft (Fabric), ported to **26.2** and extended with
 tools that bring animation work in Minecraft closer to what Blender and traditional sequencers
@@ -15,6 +15,10 @@ can do.
 be imported; BBS runs Blender's constraint graph at runtime. Measured: **706 of 706 bones match
 Blender exactly**, largest IK deviation 7e-06. Rigify, mixamo_rig and Auto-Rig Pro all pass.
 
+**One click renders the film with Blender.** Camera, actors and a slice of the world are baked
+into Blender fresh for each job and rendered there with Eevee or Cycles. Measured end to end:
+click to finished mp4 in 24 seconds for 30 frames. The bundled add-on installs itself.
+
 **Controls modelled on Blender.** Move, rotate and scale compute the way Blender does — mouse
 distance to the pivot, mirroring when you cross it, Shift slowing to 1/30 — with the full visual
 feedback: a cursor per mode, a dashed line from the pivot, anchored axis lines, an orange origin
@@ -23,21 +27,6 @@ point.
 **The editor runs smoothly.** From 3 to 43 frames per second.
 
 The full list is in the [changelog](CHANGELOG.md).
-
-## Installation
-
-1. Minecraft **26.2** with the **Fabric Loader** ([fabricmc.net/use](https://fabricmc.net/use/)).
-   The official launcher brings the required Java 25.
-2. Put **[Fabric API](https://modrinth.com/mod/fabric-api)** for 26.2 and the BBS Renewed jar
-   into the `mods` folder.
-3. For video export, set up [ffmpeg](#ffmpeg).
-
-Before every release the jar is started the way players get it, on Windows and Linux
-([workflow](.github/workflows/produktionstest.yml)): world, BBS dashboard, screenshot.
-Also tested together, with world, film editor, playback and scrubbing and without a crash or
-mixin conflict: Sodium 0.9.2, Iris 1.11.4 with a shader pack, Sodium Extra, Reese's Sodium
-Options, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, Entity Texture Features,
-Entity Model Features, Not Enough Animations, 3D Skin Layers, Continuity and Mod Menu.
 
 ## Honesty about the state
 
@@ -62,32 +51,29 @@ gaps are in the [changelog](CHANGELOG.md#bekannte-lücken).
 
 | Folder | Contents |
 |---|---|
-| `src/main`, `src/client` | The mod. Own code lives under `com.afrobama.*` and `com.mcstudio.*`; extensions to the original under `mchorse.bbs_mod.*`. |
+| `src/main`, `src/client` | The mod. Own code lives under `com.afrobama.*`, `com.blenderbridge.*` and `com.mcstudio.*`; extensions to the original under `mchorse.bbs_mod.*`. |
 | `src/gametest` | Screenshot comparison tests via Fabric's comparison API. They never run in the shipped mod. |
-| `blender/io_export_bobj` | The Blender add-on that exports models and rigs to BBS (BOBJ). |
+| `blender/addon` | The Blender add-on for the render bridge (`blender_bbs_bridge`) including the BOBJ exporter. |
 | `icons/` | The fork's own SVG icons, source of the vector interface. |
 | `docs/` | Feature inventory and images. |
 
-## ffmpeg
-
-Video export runs through [ffmpeg](https://ffmpeg.org/download.html), which is not bundled with
-the mod. Install it once, then point BBS at it under **Settings → Video recording → Encoder
-path**:
-
-- **Windows:** download a build from the ffmpeg download page and unpack it. As the encoder path,
-  enter either `ffmpeg.exe` itself or the unpacked folder — BBS also finds `bin\ffmpeg.exe`
-  inside it.
-- **Linux:** install the `ffmpeg` package of your distribution. The default path `ffmpeg` then
-  works as is.
-- **macOS:** `brew install ffmpeg`, then enter the path that `which ffmpeg` prints.
-
 ## Building
 
-Minecraft 26.2 requires **Java 25**, so Gradle itself has to run on it:
+This branch is the Minecraft **26.3** version. All supported versions (26.3, 26.2, 1.21.11,
+1.21.4, 1.21.1, 1.20.4, 1.20.1) come from one source tree via
+[Stonecutter](https://stonecutter.kikugie.dev); each version branch has its own version set as
+the active one, so `src/` reads as 26.3 code.
+
+Gradle itself has to run on **Java 25**. On a fresh clone, run `processResources` once first
+(the compatibility layer for older versions is generated there and Loom reads it while
+configuring), then build:
 
 ```
+./gradlew processResources
 ./gradlew build
 ```
+
+The jar lands in `versions/26.3/build/libs/`. `./gradlew chiseledBuild` builds every version.
 
 If your default JDK is older, point Gradle at a Java 25 installation without editing the
 repository — either export `JAVA_HOME`, or add a line to your personal
@@ -97,8 +83,8 @@ repository — either export `JAVA_HOME`, or add a line to your personal
 org.gradle.java.home=/path/to/jdk-25
 ```
 
-The key values live in `gradle.properties`: `minecraft_version=26.2`, `loader_version`,
-`fabric_version`, `mod_version`.
+The per-version values live in `versions/26.3/gradle.properties`: `minecraft_version`,
+`loader_version`, `fabric_version`, `java_version`.
 
 **Optional dependency.** Three mixins and one bridge class compile against Physics Mod Pro,
 which is "all rights reserved" and therefore not part of this repository. Without it the build

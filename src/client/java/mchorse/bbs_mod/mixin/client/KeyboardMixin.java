@@ -21,9 +21,26 @@ public class KeyboardMixin
      *
      * Ein falscher Deskriptor faellt hier erst beim WEBEN auf, nicht beim Bauen -- gefunden
      * hat das tools/mixin-signaturen.py, nicht der Compiler. */
-    @Inject(method = "keyPress", at = @At("HEAD"))
+    /* Window lease (ArbeitsplatzFenster): real device input goes to the leasing workplace, not mc.screen. */
+    @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
+    public void bbs$fensterZeichen(long window, net.minecraft.client.input.CharacterEvent ereignis, CallbackInfo info)
+    {
+        if (MixinBruecke.rufeUndAbbrechen("FensterLeiheLogik", "zeichen", ereignis))
+        {
+            info.cancel();
+        }
+    }
+
+    @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     public void onOnKey(long window, int action, KeyEvent ereignis, CallbackInfo info)
     {
+        if (MixinBruecke.rufeUndAbbrechen("FensterLeiheLogik", "taste", action, ereignis))
+        {
+            info.cancel();
+
+            return;
+        }
+
         MixinBruecke.rufe("EingabeDurchreichenLogik", "tasteBeginn", action);
     }
 

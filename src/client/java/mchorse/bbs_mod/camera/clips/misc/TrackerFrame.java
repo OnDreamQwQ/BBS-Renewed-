@@ -59,6 +59,34 @@ public class TrackerFrame
     /** Relative mode's camera rotation, in tracker space. Identity otherwise. */
     private final Matrix3d angleDelta = new Matrix3d();
 
+    /** Head anchoring intentionally leaves bone-frame editing unevaluated. */
+    public static boolean headAnchor(TrackerClientClip clip, mchorse.bbs_mod.utils.clips.ClipContext context, IEntity entity, Position position)
+    {
+        String group = clip.group.get();
+        if (!clip.showHand.get() || (group != null && !group.isEmpty())) return false;
+        if (RecordedViewCamera.apply(clip, entity, context.transition, position)) return true;
+        float t = context.transition;
+        double eyeX = mchorse.bbs_mod.utils.interps.Lerps.lerp(entity.getPrevX(), entity.getX(), (double) t);
+        double eyeY = mchorse.bbs_mod.utils.interps.Lerps.lerp(entity.getPrevY(), entity.getY(), (double) t) + entity.getEyeHeight();
+        double eyeZ = mchorse.bbs_mod.utils.interps.Lerps.lerp(entity.getPrevZ(), entity.getZ(), (double) t);
+        float headYaw = mchorse.bbs_mod.utils.interps.Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), t);
+        float pitch = mchorse.bbs_mod.utils.interps.Lerps.lerp(entity.getPrevPitch(), entity.getPitch(), t);
+
+        double ox = clip.offset.get().x;
+        double oy = clip.offset.get().y;
+        double oz = clip.offset.get().z;
+        float yawRad = (float) Math.toRadians(headYaw);
+
+        position.point.x = eyeX + (ox * Math.cos(yawRad) - oz * Math.sin(yawRad));
+        position.point.y = eyeY + oy;
+        position.point.z = eyeZ + (ox * Math.sin(yawRad) + oz * Math.cos(yawRad));
+        position.angle.yaw = headYaw + 180F + (float) clip.angle.get().y;
+        position.angle.pitch = pitch + (float) clip.angle.get().x;
+        position.angle.roll = (float) clip.angle.get().z;
+        position.angle.fov = clip.fov.get();
+        return true;
+    }
+
     /**
      * Resolve the frame of the given bone (attachment group) of the given entity.
      *

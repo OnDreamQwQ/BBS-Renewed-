@@ -95,6 +95,9 @@ class ExportBBSRig(bpy.types.Operator, ExportHelper):
         exec(compile(open(_werkzeug("rig-extrakt-blender.py")).read(),
                      "rig-extrakt-blender.py", "exec"), raum)
         extrakt = raum.get("result", {})
+        # Guide objects on bones (face board frames, labels) -- task 105.
+        exec(compile(open(_werkzeug("rig-beiwerk-blender.py")).read(),
+                     "rig-beiwerk-blender.py", "exec"), {"__name__": "__bbs__"})
 
         try:
             exec(compile(open(_werkzeug("textur-blender.py")).read(),
@@ -135,7 +138,7 @@ class ExportBBSRig(bpy.types.Operator, ExportHelper):
             raise RuntimeError("rig-extrakt: " + (lauf.stderr or lauf.stdout)[-300:])
 
         # BOBJ carries the interactive skin; the native library preserves drivers,
-        # constraints and control widgets for a later re-import into Blender.
+        # constraints and control widgets for the existing Blender bridge importer.
         from . import native_rig_export
         native_rig_export.write(arm, ziel)
 

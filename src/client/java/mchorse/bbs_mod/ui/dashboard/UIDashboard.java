@@ -7,7 +7,7 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.OrbitCamera;
 import mchorse.bbs_mod.camera.controller.OrbitCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.events.register.RegisterDashboardPanelsEvent;
+import mchorse.bbs_mod.api.client.events.RegisterDashboardPanelsEvent;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
@@ -222,6 +222,7 @@ public class UIDashboard extends UIBaseMenu
         }
 
         BBSModClient.getCameraController().add(this.camera);
+        mchorse.bbs_mod.ui.hilfe.HilfeErststart.vielleichtZeigen(this);
     }
 
     @Override
@@ -232,6 +233,7 @@ public class UIDashboard extends UIBaseMenu
         if (nextMenu != this)
         {
             this.panels.close();
+            mchorse.bbs_mod.ui.hilfe.Guides.dashboardZu();
         }
 
         this.orbit.reset();
@@ -258,6 +260,7 @@ public class UIDashboard extends UIBaseMenu
         this.panels.registerPanel(new UIModelBlockPanel(this), UIKeys.MODEL_BLOCKS_TITLE, Icons.BLOCK);
         this.panels.registerPanel(new UIParticleSchemePanel(this), UIKeys.PANELS_PARTICLES, Icons.PARTICLE).marginLeft(10);
         this.panels.registerPanel(new UIModelEditorPanel(this), UIKeys.MODEL_EDITOR_TITLE, Icons.POSE);
+        this.panels.registerPanel(new mchorse.bbs_mod.ui.assets.UIAssetBrowserPanel(this), IKey.raw("Assets"), Icons.FOLDER);
         this.panels.registerPanel(new UITextureManagerPanel(this), UIKeys.TEXTURES_TOOLTIP, Icons.MATERIAL);
         this.panels.registerPanel(new UIAudioEditorPanel(this), UIKeys.AUDIO_TITLE, Icons.SOUND);
         this.panels.registerPanel(new UIGraphPanel(this), UIKeys.GRAPH_TOOLTIP, Icons.GRAPH);
