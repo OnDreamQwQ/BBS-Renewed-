@@ -52,9 +52,6 @@
       "com.davincilink.DavinciLinkClient",
       "mchorse.bbs_mod.ui.texturstudio.TexturStudioStart",
       "mchorse.bbs_mod.ui.utils.renderers.InputRendererStart"
-    ],
-    "lambdynlights:initializer": [
-      "mchorse.bbs_mod.compat.lambdynlights.ReplayDynamicLights"
     ]
   },
   "mixins": [
