@@ -38,9 +38,6 @@
   "icon": "assets/bbs/icon.png",
   "environment": "*",
   "entrypoints": {
-    "lambdynlights:initializer": [
-      "mchorse.bbs_mod.compat.lambdynlights.ReplayDynamicLights"
-    ],
     "preLaunch": [
       "com.afrobama.bbstools.preload.LinuxFontBinding"
     ],
