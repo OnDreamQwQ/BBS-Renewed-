@@ -16,6 +16,11 @@ jobs:
           java-version: '25'
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Fetch LambDynamicLights (compile-only)
+        run: |
+          mkdir -p libs
+          curl -sSL -o libs/lambdynamiclights-4.13.0+26.3.jar 'https://cdn.modrinth.com/data/yBW8D80W/versions/rylKnJ4M/lambdynamiclights-4.13.0%2B26.3.jar'
+          ls -l libs/
       - name: Build
         run: |
           chmod +x gradlew
