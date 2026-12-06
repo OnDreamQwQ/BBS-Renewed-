@@ -756,7 +756,7 @@ if (nachruesten) {
 }
 
 dependencies {
-	modCompileOnly "maven.modrinth:lambdynamiclights:4.13.0+26.3"
+	compileOnly files("libs/lambdynamiclights-4.13.0+26.3.jar")
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	/* Namenskollision mit der eigenen GL-Schicht (src/compat/vor1215): heisst eine Mojang-Klasse
